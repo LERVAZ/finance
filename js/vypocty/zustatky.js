@@ -29,7 +29,7 @@ export function kotva(stavy, id, kDatu) {
 }
 
 /** Dny v měsících mezi od (bez) a do (včetně), kdy připadá den v měsíci. */
-function dnyMezi(den, od, doDatum) {
+export function dnyMezi(den, od, doDatum) {
   const out = [];
   if (!(den >= 1) || !od || od >= doDatum) return out;
   let [y, m] = rozloz(od);

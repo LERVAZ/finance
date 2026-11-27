@@ -85,6 +85,14 @@ Záložka **Útraty** ukazuje období od výplaty do výplaty: příjmy, trvalé
 
 ![Útraty](obrazky/navod-utraty.png)
 
+**Za co jsem utratil** – koláč výdajů podle kategorií. V poli **Období** vyber toto nebo minulé období, poslední 3 nebo 12 měsíců, tento rok, nebo **Vlastní období…** a zadej datum **Od** a **Do**. Trvalé platby jsou v koláči dohromady jako jedna položka „Trvalé platby“, převody na spořicí se nepočítají.
+
+Když klepneš na kategorii v seznamu (nebo na výseč koláče), nebo ji vybereš v poli **Kategorie**, ukážou se pod koláčem všechny její platby v daném období – nejnovější nahoře. Tak dohledáš třeba všechna tankování za rok. Výběr zrušíš odkazem **zrušit výběr**.
+
+### Vlastní kategorie
+
+Kategorie, které se nabízejí při zápisu platby, si upravíš v **Nastavení → Kategorie výdajů**: do pole **Nová kategorie** napiš název (třeba „Auto“) a klikni na **+ Přidat kategorii**. Křížkem u kategorie ji odebereš z nabídky – starší platby v ní zůstanou a v grafech se dál ukazují.
+
 ### Stavy účtů a investic
 
 V **Zápis → Stavy** jednou za čas (třeba na konci měsíce) přepiš hodnoty investic a podle potřeby i zůstatky účtů, aby seděly s bankou. Z nich se počítá změna za měsíc a zisk.

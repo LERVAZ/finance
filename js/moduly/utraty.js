@@ -1,9 +1,10 @@
 /* Modul Útraty za měsíc: období od výplaty do výplaty, výdaje, převody na/ze spořicího, kolik zbývá. */
 import { html, raw, karta, dlazdice, trida } from '../html.js';
-import { kc, sk, cislo, datumKratce, precti, MESICE, TYPY_POHYBU } from '../texty.js';
+import { kc, sk, cislo, datum, datumKratce, precti, MESICE, TYPY_POHYBU } from '../texty.js';
 import { seznamObdobi, klicObdobi, kalendarVyplat } from '../vypocty/obdobi.js';
 import { jeVydaj } from '../vypocty/utraty.js';
-import { sloupce, cv } from '../grafy.js';
+import { sloupce, cv, kolac } from '../grafy.js';
+import { rozsahUtrat, utratyZaRozsah, VOLBY_ROZSAHU } from '../vypocty/rozbor.js';
 import { vykresliDlazdice } from '../rozlozeni.js';
 import { pridejMesice, pridejDny } from '../vypocty/datumy.js';
 
@@ -93,7 +94,58 @@ function zalozka(ctx) {
       html: karta('purple', 'Kam šly peníze', html`<div class="hbars">${C.kategorie.map((c, i) => html`<div class="hbar"><span>${c.nazev}</span>
       <span class="track"><div style="width:${(c.castka / C.kategorie[0].castka * 100).toFixed(1)}%;background:${BARVY[i % BARVY.length]}"></div></span><span class="num r">${kc(c.castka)}</span></div>`)}</div>`) });
   }
+  const R = rozbor(ctx);
+  dl.push({ id: 'rozbor', nazev: 'Za co jsem utratil', barva: 'purple', poradi: 45,
+    souhrn: { hodnota: kc(R.U.celkem), pod: R.U.polozky.length ? 'nejvíc: ' + R.U.polozky[0].nazev : 'zatím žádné výdaje' },
+    html: kartaRozboru(ctx, R) });
   return vykresliDlazdice(ctx, 'utraty', dl, { vedle: vyber });
+}
+
+/* ---------- Za co jsem utratil: koláč výdajů podle kategorií za zvolené období ---------- */
+let posledniRozbor = null;
+
+function rozbor(ctx) {
+  const r = ctx.ui.rozbor || (ctx.ui.rozbor = { volba: 'obdobi', od: '', do: '', kat: '' });
+  const rz = rozsahUtrat(r.volba, { dnes: ctx.dnes, vyplataDen: ctx.kalendar(), aktualniKlic: ctx.aktualniKlic, od: r.od, doDatum: r.do });
+  const U = utratyZaRozsah({ pohyby: ctx.data('pohyby'), trvale: ctx.zapnuto('trvale') ? ctx.data('trvale_platby') : null,
+    od: rz.od, doDatum: rz.do, dnes: ctx.dnes, ucetVyplaty: ctx.cfg.ucet_vyplaty || '', kategorie: r.kat });
+  posledniRozbor = U;
+  return { r, rz, U };
+}
+
+const pctText = (x) => (x * 100).toLocaleString('cs-CZ', { maximumFractionDigits: x < 0.1 ? 1 : 0 }) + ' %';
+const plateb = (n) => n + (n === 1 ? ' platba' : n > 1 && n < 5 ? ' platby' : ' plateb');
+
+function kartaRozboru(ctx, { r, rz, U }) {
+  const nazvy = [...new Set([...U.polozky.map((p) => p.nazev), ...ctx.kategorie(), ...(r.kat ? [r.kat] : [])])];
+  const barva = (nazev) => { const i = U.polozky.findIndex((p) => p.nazev === nazev); return i < 0 ? 'var(--line2)' : BARVY[i % BARVY.length]; };
+  return karta('purple', 'Za co jsem utratil', html`
+    <div class="form rozbor-volby">
+      <div class="field"><label for="rzV">Období</label><select id="rzV" name="volba" data-zmena="utraty.rozbor">${VOLBY_ROZSAHU.map(([id, t]) => html`<option value="${id}" ${id === r.volba ? 'selected' : ''}>${t}</option>`)}</select></div>
+      ${r.volba === 'vlastni' ? html`<div class="field"><label for="rzOd">Od</label><input id="rzOd" name="od" type="date" value="${rz.od}" data-zmena="utraty.rozbor"></div>
+      <div class="field"><label for="rzDo">Do</label><input id="rzDo" name="do" type="date" value="${rz.do}" data-zmena="utraty.rozbor"></div>` : ''}
+      <div class="field"><label for="rzK">Kategorie</label><select id="rzK" name="kat" data-zmena="utraty.rozbor"><option value="">Všechny kategorie</option>${nazvy.map((k) => html`<option value="${k}" ${k === r.kat ? 'selected' : ''}>${k}</option>`)}</select></div>
+    </div>
+    <div class="muted small">${datum(rz.od)} – ${datum(rz.do)} · výdaje celkem <b class="num">${kc(U.celkem)}</b>${U.pocet ? ' · ' + plateb(U.pocet) : ''}. Převody na spořicí se nepočítají.</div>
+    ${U.polozky.length ? html`<div class="rozbor-obal"><div class="rozbor">
+      <div class="donut"><canvas id="utrKolac" role="img" aria-label="Koláč výdajů podle kategorií"></canvas></div>
+      <div class="rozbor-seznam">${U.polozky.map((p) => html`<button type="button" class="rozbor-radek ${p.nazev === r.kat ? 'on' : ''}" data-akce="utraty.rozborKat" data-hodnota="${p.nazev}" aria-pressed="${String(p.nazev === r.kat)}">
+        <span class="tecka" style="background:${barva(p.nazev)}"></span><span class="n">${p.nazev}</span><span class="num">${kc(p.castka)}</span><span class="num muted p">${pctText(p.podil)}</span></button>`)}</div>
+    </div></div>` : html`<p class="muted">V tomto období žádné výdaje.</p>`}
+    ${r.kat ? html`<h3 class="rozbor-h">${r.kat} <span class="muted small">· ${plateb(U.platby.length)} · ${kc(U.platby.reduce((s, x) => s + x.castka, 0))}</span>
+        <button type="button" class="linkbtn small" data-akce="utraty.rozborKat" data-hodnota="${r.kat}">zrušit výběr</button></h3>
+      <div class="mlist">${U.platby.length ? U.platby.map((x) => html`<div class="mrow"><span class="d">${datumKratce(x.datum)}</span>
+        <span class="n">${x.popis}${x.trvala ? html` <span class="st st-src">trvalá</span>` : x.typ === 'Ze spořicího' ? html` <span class="st st-dopln">ze spořicího</span>` : ''}</span>
+        <span class="a neg">−${kc(x.castka)}</span></div>`) : html`<div class="muted small" style="padding:8px 0">V tomto období v této kategorii nic.</div>`}</div>` : ''}`);
+}
+
+function kresliRozbor(ctx, C) {
+  const el = document.getElementById('utrKolac');
+  if (!el || !posledniRozbor || !posledniRozbor.polozky.length) return;
+  kolac(C, el, posledniRozbor.polozky.map((p) => ({ nazev: p.nazev, hodnota: p.castka })), 'Výdaje', {
+    legenda: false,
+    onKlik: (p) => { const b = [...document.querySelectorAll('[data-akce="utraty.rozborKat"]')].find((x) => x.dataset.hodnota === p.nazev); if (b) b.click(); }
+  });
 }
 
 /** Popisek a výchozí účet pole „účet“ podle typu platby. */
@@ -144,6 +196,19 @@ function nabidnoutVyplatu(ctx, C) {
 
 const akce = {
   'utraty.obdobi': (ctx, el) => { ctx.ui.obdobi = el.value; },
+  'utraty.rozbor': (ctx, el) => {
+    const r = ctx.ui.rozbor || (ctx.ui.rozbor = { volba: 'obdobi', od: '', do: '', kat: '' });
+    if (el.name === 'volba' && el.value === 'vlastni' && r.volba !== 'vlastni') {
+      // vlastní období začne od toho, co bylo vidět
+      const rz = rozsahUtrat(r.volba, { dnes: ctx.dnes, vyplataDen: ctx.kalendar(), aktualniKlic: ctx.aktualniKlic });
+      r.od = rz.od; r.do = rz.do;
+    }
+    if (['volba', 'od', 'do', 'kat'].includes(el.name)) r[el.name] = el.value;
+  },
+  'utraty.rozborKat': (ctx, el) => {
+    const r = ctx.ui.rozbor || (ctx.ui.rozbor = { volba: 'obdobi', od: '', do: '', kat: '' });
+    r.kat = r.kat === el.dataset.hodnota ? '' : el.dataset.hodnota;
+  },
   'utraty.typ': (ctx, el) => {
     const k = el.form.querySelector('[name="kategorie"]'); if (k) k.disabled = !jeVydaj(el.value);
     const u = el.form.querySelector('[name="ucet_id"]');
@@ -186,7 +251,8 @@ export default {
   ikona: 'utraty',
   vychozi: true,
   tabulky: ['pohyby'],
-  zalozka: { id: 'utraty', nazev: 'Útraty', titulek: 'Útraty za měsíc', ikona: 'utraty', poradi: 30, render: zalozka },
+  zalozka: { id: 'utraty', nazev: 'Útraty', titulek: 'Útraty za měsíc', ikona: 'utraty', poradi: 30, render: zalozka,
+    potrebujeGraf: () => typeof document !== 'undefined' && !!document.getElementById('utrKolac'), poRenderu: kresliRozbor },
   zapis: [{ id: 'platba', nazev: 'Platby', poradi: 10, render: zapisPlatby }],
   karty,
   grafy: (ctx) => {

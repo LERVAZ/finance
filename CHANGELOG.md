@@ -1,5 +1,9 @@
 # Co je nového
 
+## 1.5.0 – 27. 11. 2026
+- Útraty: koláč „Za co jsem utratil“ – výdaje podle kategorií za zvolené i vlastní období, s platbami vybrané kategorie
+- Nastavení: kategorie jde přidat a odebrat, nové výchozí kategorie (Auto, Restaurace, Předplatné…)
+
 ## 1.4.0 – 27. 11. 2026
 - Zůstatky účtů se dopočítávají samy od zadaného stavu (platby, výplata, převody, trvalé platby, výnosy)
 - Když běžný účet jde do mínusu, zbytek se vezme ze spořicího

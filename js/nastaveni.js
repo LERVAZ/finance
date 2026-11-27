@@ -1,7 +1,7 @@
 /* Nastavení: moduly, výplata, účty pro výplatu / spořicí, kategorie, vzhled, zámek, data, odhlášení. */
 import { html, karta, ikona, raw } from './html.js';
 import { nactiNavod } from './napoveda.js';
-import { cislo, precti } from './texty.js';
+import { cislo, precti, pridejKategorii } from './texty.js';
 import { MODULY, tabulkyProModuly } from './moduly/registr.js';
 import { renderKontroly } from './kontrola.js';
 import { doplnky } from './doplnky.js';
@@ -36,9 +36,9 @@ export function renderNastaveni(ctx, app) {
       ${ctx.zapnuto('utraty') ? html`<div class="field"><label for="nDen">Den výplaty</label><input id="nDen" name="vyplata_den" inputmode="numeric" value="${c.vyplata_den || ''}"></div>
       <div class="field"><label for="nVyp">Čistá výplata (odhad)</label><input id="nVyp" name="vyplata_castka" inputmode="decimal" value="${cislo(c.vyplata_castka)}"></div>` : ''}
       ${ucty.length ? html`<div class="field"><label for="nUV">Účet, na který chodí výplata</label><select id="nUV" name="ucet_vyplaty">${volby(c.ucet_vyplaty, (u) => u.typ !== 'sporici')}</select></div>
-      <div class="field"><label for="nUS">Spořicí účet pro převody „na spořicí“</label><select id="nUS" name="ucet_sporici">${volby(c.ucet_sporici, (u) => u.typ === 'sporici')}</select></div>` : ''}
+      <div class="field"><label for="nUS">Hlavní spořicí účet (převody „na spořicí“ a dorovnání)</label><select id="nUS" name="ucet_sporici">${volby(c.ucet_sporici, (u) => u.typ === 'sporici')}</select></div>` : ''}
     </div>
-    <p class="note">Trvalé platby z účtu výplaty se v útratách odečítají od výplaty. Pohyby „na spořicí / ze spořicího“ mění zůstatek vybraného spořicího účtu.</p>
+    <p class="note">Trvalé platby z účtu výplaty se v útratách odečítají od výplaty. Převod „na spořicí“ jde na hlavní spořicí účet a když by účet výplaty šel do mínusu, zbytek se vezme z něj.</p>
     <div class="formbar"><span></span><button type="submit">Uložit</button></div>
   </form>` : ''}
   ${!demo && doplnky.import ? karta('', 'Import ze staré tabulky', html`<p class="muted small">Jednorázový převod dat ze staré Google tabulky. Stará tabulka se jen čte, nic se v ní nezmění.</p>
@@ -47,10 +47,14 @@ export function renderNastaveni(ctx, app) {
     <div class="hbtns"><button type="button" class="btn2" data-akce="nastaveni.napoveda">Otevřít návod</button></div>`)}
   ${karta('', 'Kde máš peníze?', html`<p class="muted small">Napiš své banky a produkty, jak jim říkáš, a aplikace z nich rovnou založí účty a produkty.</p>
     <div class="hbtns"><button type="button" class="btn2" data-akce="nastaveni.kontrola">Založit z názvů bank a produktů</button></div>`)}
-  <form class="card" data-akce="nastaveni.kategorie">
+  <form class="card" data-akce="nastaveni.katPridat" autocomplete="off">
     <h2>Kategorie výdajů</h2>
-    <div class="field"><label for="nKat">Jedna kategorie na řádek</label><textarea id="nKat" name="kategorie" rows="8">${ctx.kategorie().join('\n')}</textarea></div>
-    <div class="formbar"><span></span><button type="submit">Uložit kategorie</button></div>
+    <p class="muted small">Kategorie, které se nabízejí při zápisu platby. Odebraná kategorie zmizí jen z nabídky – starší platby v ní zůstanou a v grafech se dál ukazují.</p>
+    <div class="kat-seznam">${ctx.kategorie().map((k) => html`<span class="kat">${k}<button type="button" class="kat-x" data-akce="nastaveni.katOdebrat" data-hodnota="${k}" aria-label="Odebrat kategorii ${k}" title="Odebrat">×</button></span>`)}</div>
+    <div class="form">
+      <div class="field"><label for="nKat">Nová kategorie</label><input id="nKat" name="nazev" maxlength="40" placeholder="např. Auto" required></div>
+      <button type="submit">+ Přidat kategorii</button>
+    </div>
   </form>
   ${karta('', 'Vzhled a zabezpečení', html`<div class="hbtns">
     <button type="button" class="btn2" data-akce="app.motiv">${app.motiv() === 'dark' ? '☀ Světlý režim' : '☾ Tmavý režim'}</button>
@@ -108,10 +112,17 @@ export const nastaveniAkce = {
     await app.store.nastavVice(cfg);
     ctx.zprava('Uloženo.');
   },
-  'nastaveni.kategorie': async (ctx, el, f, app) => {
-    const k = [...new Set(f.kategorie.split('\n').map((x) => x.trim()).filter(Boolean))];
-    if (!k.length) throw new Error('Nech aspoň jednu kategorii.');
+  'nastaveni.katPridat': async (ctx, el, f, app) => {
+    const k = pridejKategorii(ctx.kategorie(), f.nazev);
     await app.store.nastav('kategorie', k);
-    ctx.zprava('Kategorie uloženy.');
+    ctx.zprava('Kategorie „' + String(f.nazev).trim() + '“ přidána.');
+  },
+  'nastaveni.katOdebrat': async (ctx, el, f, app) => {
+    const nazev = el.dataset.hodnota;
+    const k = ctx.kategorie().filter((x) => x !== nazev);
+    if (!k.length) throw new Error('Nech aspoň jednu kategorii.');
+    if (!(await ctx.potvrd('Odebrat kategorii „' + nazev + '“ z nabídky? Starší platby v ní zůstanou.'))) return false;
+    await app.store.nastav('kategorie', k);
+    ctx.zprava('Kategorie „' + nazev + '“ odebrána z nabídky.');
   }
 };

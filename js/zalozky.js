@@ -276,7 +276,15 @@ export function planyTab(ctx) {
 /** Po vykreslení: nakreslit grafy aktuální záložky. */
 export async function poRenderu(ctx, tabId) {
   znicGrafy();
-  if (tabId !== 'plany' || ctx.ui.editor) return;
+  if (ctx.ui.editor) return;
+  // grafy v záložce modulu (např. koláč v Útratách)
+  const mod = tabId !== 'plany' && ctx.moduly.find((m) => m.zalozka && m.zalozka.id === tabId && m.zalozka.poRenderu);
+  if (mod) {
+    if (!mod.zalozka.potrebujeGraf || !mod.zalozka.potrebujeGraf(ctx)) return;
+    try { const C = await nactiChart(); mod.zalozka.poRenderu(ctx, C); } catch (e) { console.error(e); ctx.zprava(e.message, true); }
+    return;
+  }
+  if (tabId !== 'plany') return;
   const sekce = planySekce(ctx);
   const akt = sekce.find((s) => s.id === ctx.ui.plany) || sekce[0];
   const ukoly = [];

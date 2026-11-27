@@ -40,8 +40,8 @@ const stredText = {
   }
 };
 
-/** Koláč. polozky: [{ nazev, hodnota, barva? }] */
-export function kolac(C, el, polozky, popis) {
+/** Koláč. polozky: [{ nazev, hodnota, barva? }]. legenda = false skryje legendu (seznam je vedle), onKlik(polozka) při klepnutí na výseč. */
+export function kolac(C, el, polozky, popis, { legenda = true, onKlik = null } = {}) {
   zaklad(C);
   const p = PALETA();
   const celkem = polozky.reduce((s, x) => s + x.hodnota, 0);
@@ -50,8 +50,9 @@ export function kolac(C, el, polozky, popis) {
     data: { labels: polozky.map((x) => x.nazev), datasets: [{ data: polozky.map((x) => x.hodnota), backgroundColor: polozky.map((x, i) => x.barva || p[i % p.length]),
       borderColor: cv('card'), borderWidth: 2, hoverOffset: 6 }] },
     options: { maintainAspectRatio: false, cutout: '64%', layout: { padding: 4 },
+      onClick: onKlik ? (e, prvky) => { if (prvky.length) onKlik(polozky[prvky[0].index]); } : undefined,
       plugins: { stredText: { popis, hodnota: kc(celkem) },
-        legend: { position: el.parentNode.clientWidth < 420 ? 'bottom' : 'right', labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 12 } } },
+        legend: { display: legenda, position: el.parentNode.clientWidth < 420 ? 'bottom' : 'right', labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 12 } } },
         tooltip: { callbacks: { label: (c) => c.label + ': ' + kc(c.raw) + ' (' + Math.round(c.raw / celkem * 100) + ' %)' } } } }
   }));
 }
