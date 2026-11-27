@@ -1,7 +1,8 @@
 /* Datový model: listy v tabulce uživatele. První řádek = hlavička, žádné vzorce.
    Změny jen přidáváním (nové listy, nové sloupce na konec). Nic se nemaže ani nepřejmenovává. */
 
-export const VERZE_SCHEMATU = 3; // v2: pojisteni + vlozeno_zaklad, vlozeno_k_datu; v3: listy banky (zrušené v 1.3.1, v tabulce můžou zůstat prázdné)
+export const VERZE_SCHEMATU = 4; // v2: pojisteni + vlozeno_zaklad, vlozeno_k_datu; v3: listy banky (zrušené v 1.3.1, v tabulce můžou zůstat prázdné);
+// v4: stavy.zapsano, pohyby.zapsano (čas zápisu – pořadí stavu a plateb ve stejný den)
 
 /* typy sloupců: text, cislo, castka, datum, bool, json */
 export const TABULKY = {
@@ -16,13 +17,13 @@ export const TABULKY = {
       ['napojeni', 'text'], ['poradi', 'cislo'], ['aktivni', 'bool'], ['poznamka', 'text']]
   },
   stavy: {
-    popis: 'Historie zůstatků účtů. Platí poslední stav k danému dni.',
-    sloupce: [['id', 'text'], ['datum', 'datum'], ['ucet_id', 'text'], ['zustatek', 'castka'], ['zdroj', 'text'], ['poznamka', 'text']]
+    popis: 'Zadané zůstatky účtů. Od posledního se zůstatek dopočítává z plateb, trvalých plateb a výnosů. zapsano = kdy byl stav zadán.',
+    sloupce: [['id', 'text'], ['datum', 'datum'], ['ucet_id', 'text'], ['zustatek', 'castka'], ['zdroj', 'text'], ['poznamka', 'text'], ['zapsano', 'text']]
   },
   pohyby: {
-    popis: 'Platby a převody (ručně i z banky).',
+    popis: 'Platby a převody. ucet_id = z jakého účtu (u převodu na spořicí cílový spořicí účet). zapsano = kdy byla platba zapsána.',
     sloupce: [['id', 'text'], ['datum', 'datum'], ['popis', 'text'], ['castka', 'castka'], ['typ', 'text'], ['kategorie', 'text'],
-      ['ucet_id', 'text'], ['zdroj', 'text'], ['banka_tx_id', 'text'], ['poznamka', 'text']]
+      ['ucet_id', 'text'], ['zdroj', 'text'], ['banka_tx_id', 'text'], ['poznamka', 'text'], ['zapsano', 'text']]
   },
   trvale_platby: {
     popis: 'Trvalé platby. den = den v měsíci (prázdný = jednou měsíčně bez pevného dne).',
@@ -88,6 +89,13 @@ export const TABULKY = {
 
 export const sloupce = (tab) => TABULKY[tab].sloupce.map((s) => s[0]);
 export const typSloupce = (tab, nazev) => (TABULKY[tab].sloupce.find((s) => s[0] === nazev) || [nazev, 'text'])[1];
+
+/** Čas zápisu 'yyyy-mm-dd hh:mm:ss' (místní čas) – doplní se u listů se sloupcem zapsano. */
+export function casZapisu(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+export const maZapsano = (tab) => !!TABULKY[tab] && TABULKY[tab].sloupce.some((s) => s[0] === 'zapsano');
 
 /** Nové id záznamu: krátké, náhodné, čitelné. */
 export function noveId(prefix = '') {

@@ -1,5 +1,10 @@
 # Co je nového
 
+## 1.4.0 – 27. 11. 2026
+- Zůstatky účtů se dopočítávají samy od zadaného stavu (platby, výplata, převody, trvalé platby, výnosy)
+- Když běžný účet jde do mínusu, zbytek se vezme ze spořicího
+- Zápis platby: výběr účtu, typy ze spořicího už nejsou potřeba
+
 ## 1.3.1 – 20. 11. 2026
 - Napojení na banku odstraněno – Enable Banking v bezplatném režimu české banky nepodporuje
 - Obrazovka „Co jde napojit“ se jmenuje „Kde máš peníze?“ a jen zakládá účty a produkty z názvů

@@ -1,0 +1,149 @@
+/* Zůstatky účtů dopočítané od posledního zadaného stavu.
+
+   Kotva = poslední stav účtu zadaný člověkem (Zápis → Stavy, import, průvodce). Stavy se zdrojem „pohyb“
+   (starší verze je zapisovala při převodech na spořicí) kotvou nejsou – stejný pohyb se tu započítá z listu pohyby.
+
+   Od kotvy se k zůstatku přičítá / odečítá:
+   - pohyby: Příjem +, Výdaj − (z vybraného účtu, jinak z účtu výplaty), Na spořicí (běžný → spořicí),
+     starší typy Ze spořicího (spořicí −) a Převod ze spořicího (spořicí → běžný),
+   - trvalé platby v jejich den (Výdaj / Investice −, Příjem +, Převod z účtu na účet),
+   - výnosy dluhopisů na účet výnosu (zapsaný výnos, jinak plánovaný),
+   - dorovnání: když by účet výplaty skončil den v mínusu, chybějící částka se vezme ze spořicího účtu.
+
+   Stejný den jako kotva: počítají se jen pohyby zapsané až po zadání stavu (sloupec zapsano).
+   Trvalé platby a výnosy v den kotvy už v zadaném zůstatku jsou. */
+import { iso, rozloz, dniVMesici } from './datumy.js';
+import { jeVyplata } from './obdobi.js';
+
+export const TYP_ZDROJ_KOTVY = (s) => s.zdroj !== 'pohyb';
+
+/** Poslední stav účtu (kotva) do data včetně. Při stejném datu platí později zapsaný řádek. */
+export function kotva(stavy, id, kDatu) {
+  let nej = null, nejI = -1;
+  (stavy || []).forEach((s, i) => {
+    if (s.ucet_id !== id || !s.datum || s.zustatek === null || s.zustatek === undefined || s.zustatek === '' || !TYP_ZDROJ_KOTVY(s)) return;
+    if (kDatu && s.datum > kDatu) return;
+    if (!nej || s.datum > nej.datum || (s.datum === nej.datum && i > nejI)) { nej = s; nejI = i; }
+  });
+  return nej ? { datum: nej.datum, zustatek: Number(nej.zustatek), zapsano: nej.zapsano || '' } : null;
+}
+
+/** Dny v měsících mezi od (bez) a do (včetně), kdy připadá den v měsíci. */
+function dnyMezi(den, od, doDatum) {
+  const out = [];
+  if (!(den >= 1) || !od || od >= doDatum) return out;
+  let [y, m] = rozloz(od);
+  for (;;) {
+    const d = iso(y, m, Math.min(den, dniVMesici(y, m)));
+    if (d > doDatum) break;
+    if (d > od) out.push(d);
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
+/** Výnosy dluhopisů v (od, do]: zapsané, jinak podle plánu (pokud výnos není zapsaný jako trvalá platba). */
+export function vynosyDluhopisu({ dluhopisy = [], vynosy = [], trvale = [], od, doDatum }) {
+  const out = [];
+  for (const x of dluhopisy) {
+    if (x.aktivni === false || !x.ucet_id) continue;
+    const zapsane = vynosy.filter((v) => v.dluhopis_id === x.id && v.datum);
+    zapsane.filter((v) => v.datum > od && v.datum <= doDatum)
+      .forEach((v) => out.push({ datum: v.datum, castka: Number(v.castka) || 0, ucet_id: x.ucet_id, popis: 'Výnos ' + x.nazev }));
+    if (!x.prvni_vynos || !Number(x.vynos_mesicne)) continue;
+    // výnos zapsaný jako trvalá platba (příjem) by se počítal dvakrát
+    const jakoTrvala = trvale.some((t) => t.aktivni !== false && t.typ === 'Příjem' && (String(t.nazev || '').toLowerCase().includes(String(x.nazev || '').toLowerCase())
+      || (Number(t.castka) === Number(x.vynos_mesicne) && (t.ucet_id || '') === (x.ucet_id || ''))));
+    if (jakoTrvala) continue;
+    dnyMezi(rozloz(x.prvni_vynos)[2], od, doDatum).forEach((d) => {
+      if (d < x.prvni_vynos || (x.splatnost && d > x.splatnost)) return;
+      if (zapsane.some((v) => String(v.datum).slice(0, 7) === d.slice(0, 7))) return;
+      out.push({ datum: d, castka: Number(x.vynos_mesicne), ucet_id: x.ucet_id, popis: 'Výnos ' + x.nazev + ' (plán)' });
+    });
+  }
+  return out;
+}
+
+/** Pohyb → změny na účtech [{ ucet_id, castka (+/−) }]. */
+export function zmenyPohybu(p, cfg = {}) {
+  const c = Math.abs(Number(p.castka) || 0);
+  const bezny = cfg.ucet_vyplaty || '', sporici = cfg.ucet_sporici || '';
+  switch (p.typ) {
+    case 'Příjem': return [{ ucet_id: p.ucet_id || bezny, castka: c }];
+    case 'Výdaj': return [{ ucet_id: p.ucet_id || bezny, castka: -c }];
+    case 'Na spořicí': return [{ ucet_id: bezny, castka: -c }, { ucet_id: p.ucet_id || sporici, castka: c }];
+    case 'Ze spořicího': return [{ ucet_id: p.ucet_id || sporici, castka: -c }];
+    case 'Převod ze spořicího': return [{ ucet_id: p.ucet_id || sporici, castka: -c }, { ucet_id: bezny, castka: c }];
+    default: return [];
+  }
+}
+
+/** Trvalá platba → změny na účtech. */
+function zmenyTrvale(t) {
+  const c = Math.abs(Number(t.castka) || 0);
+  if (t.typ === 'Příjem') return [{ ucet_id: t.ucet_id, castka: c }];
+  if (t.typ === 'Převod' && t.na_ucet_id) return [{ ucet_id: t.ucet_id, castka: -c }, { ucet_id: t.na_ucet_id, castka: c }];
+  return [{ ucet_id: t.ucet_id, castka: -c }];
+}
+
+/**
+ * Zůstatky všech účtů k datu.
+ * vstup: { ucty, stavy, pohyby, trvale, dluhopisy, dluhopisVynosy, cfg, dnes }
+ * vrací Map id → { zustatek, kotva, zmeny: [{ datum, popis, castka, druh }], dorovnano }
+ */
+export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [], dluhopisy = [], dluhopisVynosy = [], cfg = {}, dnes }) {
+  const vysl = new Map();
+  for (const u of ucty) {
+    const k = kotva(stavy, u.id, dnes);
+    vysl.set(u.id, { zustatek: k ? k.zustatek : null, kotva: k, zmeny: [], dorovnano: 0 });
+  }
+  const kotvy = [...vysl.values()].map((v) => v.kotva).filter(Boolean);
+  if (!kotvy.length) return vysl;
+  const od = kotvy.map((k) => k.datum).sort()[0];
+
+  // počítá se událost pro daný účet? (po kotvě; v den kotvy jen pohyb zapsaný po stavu)
+  const plati = (id, datum, zapsano) => {
+    const v = vysl.get(id);
+    if (!v || !v.kotva) return false;
+    if (datum > v.kotva.datum) return true;
+    return datum === v.kotva.datum && !!zapsano && !!v.kotva.zapsano && zapsano > v.kotva.zapsano;
+  };
+
+  const udalosti = [];
+  for (const p of pohyby) {
+    if (!p.datum || p.datum < od || p.datum > dnes) continue;
+    zmenyPohybu(p, cfg).forEach((z) => udalosti.push({ datum: p.datum, zapsano: p.zapsano || '', ...z, popis: p.popis || p.typ, druh: 'pohyb' }));
+  }
+  for (const t of trvale) {
+    if (t.aktivni === false || !t.ucet_id || !(Number(t.den) >= 1)) continue;
+    // výplata se počítá ze zapsaného příjmu (pohyby), ne z trvalé platby – jinak by byla dvakrát
+    if (t.typ === 'Příjem' && jeVyplata({ typ: 'Příjem', datum: 'x', popis: t.nazev, castka: t.castka }, cfg.vyplata_castka)) continue;
+    dnyMezi(Number(t.den), od, dnes).forEach((d) => zmenyTrvale(t).forEach((z) => udalosti.push({ datum: d, ...z, popis: t.nazev, druh: 'trvala' })));
+  }
+  vynosyDluhopisu({ dluhopisy, vynosy: dluhopisVynosy, trvale, od, doDatum: dnes })
+    .forEach((v) => udalosti.push({ datum: v.datum, ucet_id: v.ucet_id, castka: v.castka, popis: v.popis, druh: 'vynos' }));
+
+  // po dnech: nejdřív příjmy, pak výdaje; na konci dne případné dorovnání ze spořicího
+  udalosti.sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (b.castka > 0) - (a.castka > 0)));
+  const bezny = cfg.ucet_vyplaty, sporici = cfg.ucet_sporici;
+  const dorovnej = (datum) => {
+    const b = vysl.get(bezny), s = vysl.get(sporici);
+    if (!b || !s || !b.kotva || !s.kotva || bezny === sporici || datum < b.kotva.datum || datum < s.kotva.datum) return;
+    if (b.zustatek >= 0) return;
+    const c = -b.zustatek;
+    b.zustatek += c; s.zustatek -= c; b.dorovnano += c;
+    b.zmeny.push({ datum, popis: 'Dorovnáno ze spořicího účtu', castka: c, druh: 'dorovnani' });
+    s.zmeny.push({ datum, popis: 'Dorovnání běžného účtu', castka: -c, druh: 'dorovnani' });
+  };
+  let den = null;
+  for (const e of udalosti) {
+    if (den && e.datum !== den) dorovnej(den);
+    den = e.datum;
+    if (!plati(e.ucet_id, e.datum, e.zapsano)) continue;
+    const v = vysl.get(e.ucet_id);
+    v.zustatek += e.castka;
+    v.zmeny.push({ datum: e.datum, popis: e.popis, castka: e.castka, druh: e.druh });
+  }
+  if (den) dorovnej(den);
+  return vysl;
+}

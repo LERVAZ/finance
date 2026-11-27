@@ -1,6 +1,6 @@
 /* Modul Účty: běžné a spořicí účty, historie zůstatků. */
 import { html, karta, radek, trida } from '../html.js';
-import { kc, sk, pct, datum, TYPY_UCTU } from '../texty.js';
+import { kc, sk, pct, datum, datumKratce, TYPY_UCTU } from '../texty.js';
 import { tokUctu } from '../vypocty/ucty.js';
 
 const typNazev = (t) => (TYPY_UCTU.find((x) => x.id === t) || { nazev: t || 'Účet' }).nazev;
@@ -24,10 +24,23 @@ const editorUctu = {
   }
 };
 
+/** Řádky detailu: co se od zadaného stavu přičetlo / odečetlo (posledních 8) a dorovnání ze spořicího. */
+function dopocitano(u) {
+  const z = u.zmenyOdStavu || [];
+  if (!z.length) return [['Od té doby', 'beze změn']];
+  const out = z.slice(-8).map((x) => [datumKratce(x.datum) + ' ' + x.popis, sk(x.castka), x.castka > 0 ? 'pos' : '']);
+  if (z.length > 8) out.unshift(['… a dalších ' + (z.length - 8) + ' změn', '']);
+  if (u.dorovnano) out.push(['Dorovnáno ze spořicího celkem', '+' + kc(u.dorovnano), 'pos']);
+  out.push(['Zůstatek dnes (dopočítaný)', kc(u.zustatek)]);
+  return out;
+}
+
 function polozky(ctx) {
   const trvale = ctx.zapnuto('trvale') ? ctx.data('trvale_platby') : [];
   return ctx.uctyPrehled().map((u) => {
-    const detail = [['Stav k', u.k_datu ? datum(u.k_datu) : 'zatím nezadán']];
+    const detail = u.kotva
+      ? [['Zadaný stav ' + datum(u.kotva.datum), kc(u.kotva.zustatek)], ...dopocitano(u)]
+      : [['Stav k', u.k_datu ? datum(u.k_datu) : 'zatím nezadán']];
     if (u.minule !== null) detail.push(['Na konci minulého měsíce', kc(u.minule)]);
     if (u.zmena !== null) detail.push(['Změna tento měsíc', sk(u.zmena), trida(u.zmena)]);
     if (u.typ === 'sporici') {
@@ -51,6 +64,7 @@ function polozky(ctx) {
 function stavy(ctx) {
   return ctx.uctyPrehled().map((u) => ({
     klic: 'u_' + u.id, skupina: 'Účty', label: u.banka + ' – ' + u.nazev, hodnota: u.zustatek, k_datu: u.k_datu,
+    napoveda: u.kotva ? 'dopočítáno od stavu ' + datumKratce(u.kotva.datum) + ' – přepiš podle banky, když nesedí' : 'zatím nezadáno – zadej aktuální zůstatek',
     uloz: (v, _b, d) => [{ pridat: 'stavy', radek: { datum: d, ucet_id: u.id, zustatek: v, zdroj: 'ručně' } }]
   }));
 }

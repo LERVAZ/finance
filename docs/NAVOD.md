@@ -53,19 +53,29 @@ Dál tu najdeš čisté jmění, spořicí účty, nejbližší platby a další
 
 ![Přehled](obrazky/navod-prehled.png)
 
+### Zůstatky účtů se počítají samy
+
+Jednou zadej aktuální zůstatky všech účtů v **Zápis → Stavy**. Od toho dne si aplikace zůstatek každého účtu dopočítává sama:
+
+- **platby** (výdaje) se odečtou z účtu, ze kterého platíš,
+- **výplata** a jiné příjmy se přičtou,
+- **převod na spořicí** se odečte z běžného a přičte na spořicí,
+- **trvalé platby** se odečtou samy v den, kdy odchází (převod mezi účty jde z jednoho na druhý),
+- **výnos dluhopisu** (pevný výnos) se přičte na účet, kam chodí.
+
+**Když by běžný účet šel do mínusu**, chybějící částka se sama vezme ze **spořicího účtu**. Nákup, na který si posíláš peníze ze spořicího, tak zapíšeš jako obyčejný výdaj.
+
+Když se zůstatek s bankou rozejde, přepiš ho v **Zápis → Stavy** a počítá se dál od nového čísla. V **Účtech** u každého účtu vidíš, od jakého stavu se počítá a co se od té doby přičetlo nebo odečetlo.
+
 ### Zápis výplaty a plateb
 
-Nahoře (na mobilu dole) klikni na **Zápis**. Vyber **Typ**, napiš **Za co**, **Částku** a **Datum** a klikni na **Přidat**.
+Nahoře (na mobilu dole) klikni na **Zápis**. Vyber **Typ**, napiš **Za co**, **Částku**, **Datum**, vyber účet a klikni na **Přidat**.
 
+- **Výdaj (platba)** – nákup nebo platba. Vyber účet, ze kterého platíš (předvyplněný je účet, kam chodí výplata).
+- **Převod na spořicí** – poslání peněz na spořicí účet. **Není to útrata.**
 - **Příjem (výplata apod.)** – výplata. Když ji zapíšeš, začne nové období a „Zbývá z výplaty teď“ začne od celé výplaty. Výplatu zapíšeš nejrychleji tlačítkem **Zapsat výplatu** na kartě Výplata.
-- **Výdaj z běžného účtu** – nákup nebo platba z běžného účtu.
-- **Výdaj placený ze spořicího** – nákup, na který sis vzal peníze ze spořicího účtu. Počítá se jako útrata.
-- **Převod na spořicí** – poslání peněz na spořicí účet. **Není to útrata**, nic se neodečítá. Zůstatek spořicího účtu se sám zvýší.
-- **Převod ze spořicího (není výdaj)** – peníze ze spořicího na trvalou platbu. Neodečítá se, protože trvalá platba už odečtená je.
 
-Když si posíláš peníze ze spořicího na běžný účet kvůli nákupu, zapiš jen ten nákup jako **Výdaj placený ze spořicího**. Samotné poslání peněz nezapisuj, jinak by se odečetlo dvakrát.
-
-Pokud výplatu nezapíšeš, aplikace po výplatním dni počítá s očekávanou výplatou a označí ji jako **odhad**.
+Pokud výplatu nezapíšeš, aplikace po výplatním dni počítá s očekávanou výplatou a označí ji jako **odhad**. (Do zůstatku účtu se odhad nepřičte – ten se změní, až výplatu zapíšeš.)
 
 ![Zápis platby](obrazky/navod-zapis.png)
 
@@ -77,7 +87,7 @@ Záložka **Útraty** ukazuje období od výplaty do výplaty: příjmy, trvalé
 
 ### Stavy účtů a investic
 
-V **Zápis → Stavy** jednou za čas (třeba na konci měsíce) přepiš aktuální zůstatky účtů a hodnoty investic. Z nich se počítá změna za měsíc a zisk.
+V **Zápis → Stavy** jednou za čas (třeba na konci měsíce) přepiš hodnoty investic a podle potřeby i zůstatky účtů, aby seděly s bankou. Z nich se počítá změna za měsíc a zisk.
 
 ### Rozložení dlaždic
 

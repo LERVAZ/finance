@@ -30,7 +30,8 @@ export function trvaleVObdobi({ trvale, klic, vyplataDen, dnes, ucetVyplaty }) {
 
 /**
  * Souhrn období od výplaty do výplaty.
- * vstup: { klic, vyplataDen (číslo nebo kalendář výplat), dnes, trvale[], pohyby[], ucetVyplaty, vyplataOcekavana }
+ * vstup: { klic, vyplataDen (číslo nebo kalendář výplat), dnes, trvale[], pohyby[], ucetVyplaty, vyplataOcekavana, dorovnani[] }
+ * dorovnani = dny, kdy se běžný účet dorovnal ze spořicího ({ datum, castka }) – snižuje, kolik na spořicím přibylo.
  * zbyva = příjmy − trvalé, které už odešly − výdaje (u uzavřeného období = konečný výsledek);
  * zbyvaPoVsech = příjmy − všechny trvalé − výdaje. Převody na/ze spořicího se neodečítají.
  */
@@ -55,9 +56,10 @@ export function souhrnObdobi(v) {
   poh.filter((p) => jeVydaj(p.typ)).forEach((p) => pridej(p.kategorie, p.castka));
   const zbyvaPoVsech = prijmy - trvSoucet - vydaje;
   const zbyva = prijmy - trvOdeslo - vydaje;
-  const naSporiciZObdobi = naSporici - zeSporiciho;
+  const dorovnano = soucet((v.dorovnani || []).filter((d) => d.datum >= b.zacatek && d.datum <= b.konec));
+  const naSporiciZObdobi = naSporici - zeSporiciho - dorovnano;
   return {
-    hranice: b, trvale: trv, pohyby: poh, prijmy, odhad, vyplata, trvSoucet, trvOdeslo, trvCeka: trvSoucet - trvOdeslo, vydaje, naSporici, zeSporiciho,
+    hranice: b, trvale: trv, pohyby: poh, prijmy, odhad, vyplata, trvSoucet, trvOdeslo, trvCeka: trvSoucet - trvOdeslo, vydaje, naSporici, zeSporiciho, dorovnano,
     zbyva, zbyvaPoVsech, naSporiciZObdobi, naBeznem: zbyvaPoVsech - naSporiciZObdobi,
     uzavrene: b.konec < v.dnes, aktualni: b.zacatek <= v.dnes && v.dnes <= b.konec,
     kategorie: Object.entries(kategorie).map(([nazev, castka]) => ({ nazev, castka })).sort((a, c) => c.castka - a.castka)

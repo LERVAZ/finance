@@ -3,6 +3,8 @@ import { KATEGORIE_VYCHOZI } from './texty.js';
 import { klicObdobi, kalendarVyplat } from './vypocty/obdobi.js';
 import { souhrnObdobi } from './vypocty/utraty.js';
 import { prehledUctu } from './vypocty/ucty.js';
+import { vypoctiZustatky } from './vypocty/zustatky.js';
+import { pridejDny } from './vypocty/datumy.js';
 import { zapnute } from './moduly/registr.js';
 
 export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd = () => true, prejdi = () => {} }) {
@@ -19,12 +21,22 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
     /** Výplatní den + data zapsaných výplat – období začíná dnem, kdy výplata skutečně přišla. */
     kalendar: () => cache.kal || (cache.kal = kalendarVyplat(Number(cfg.vyplata_den) || 1, ctx.data('pohyby'), cfg.vyplata_castka)),
     kategorie: () => (Array.isArray(cfg.kategorie) && cfg.kategorie.length ? cfg.kategorie : KATEGORIE_VYCHOZI),
+    /** Zůstatky dopočítané od posledního zadaného stavu k datu (Map id → { zustatek, kotva, zmeny, dorovnano }). */
+    zustatky: (kDatu = dnes) => cache['z' + kDatu] || (cache['z' + kDatu] = vypoctiZustatky({
+      ucty: ctx.data('ucty').filter((u) => u.id), stavy: ctx.data('stavy'),
+      pohyby: ids.includes('utraty') ? ctx.data('pohyby') : [],
+      trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : [],
+      dluhopisy: ids.includes('dluhopis') ? ctx.data('dluhopisy') : [], dluhopisVynosy: ctx.data('dluhopis_vynosy'),
+      cfg, dnes: kDatu })),
+    /** Zůstatek účtu k datu (dopočítaný, nebo poslední zadaný stav), nebo null. */
+    zustatekUctu: (id, kDatu = dnes) => { const v = ctx.zustatky(kDatu).get(id); return v && v.kotva ? v.zustatek : null; },
     uctyPrehled: () => cache.ucty || (cache.ucty = ctx.data('ucty').filter((u) => u.aktivni !== false && u.id)
-      .map((u) => prehledUctu(u, ctx.data('stavy'), dnes))),
+      .map((u) => prehledUctu(u, ctx.data('stavy'), dnes, ctx.zustatky().get(u.id), ctx.zustatky(pridejDny(dnes.slice(0, 8) + '01', -1)).get(u.id)))),
     obdobi: (klic) => cache['o' + klic] || (cache['o' + klic] = souhrnObdobi({
       klic, vyplataDen: ctx.kalendar(), dnes,
       trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : null,
-      pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: cfg.vyplata_castka })),
+      pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: cfg.vyplata_castka,
+      dorovnani: cfg.ucet_vyplaty && ctx.zustatky().get(cfg.ucet_vyplaty) ? ctx.zustatky().get(cfg.ucet_vyplaty).zmeny.filter((z) => z.druh === 'dorovnani') : [] })),
     zprava, potvrd, prejdi
   };
   ctx.aktualniKlic = klicObdobi(dnes, ctx.kalendar());

@@ -1,7 +1,7 @@
 /* Úložiště v Google tabulce uživatele (Sheets API v4 + Drive API v3, oprávnění drive.file).
    Pravidla: hlavička v 1. řádku, jen přidávání listů a sloupců, řádky se hledají podle id
    (před úpravou či smazáním se vždy znovu přečte sloupec id, aby se nesáhlo na jiný řádek). */
-import { TABULKY, VERZE_SCHEMATU, sloupce, typSloupce, noveId } from '../schema.js';
+import { TABULKY, VERZE_SCHEMATU, sloupce, typSloupce, noveId, casZapisu, maZapsano } from '../schema.js';
 import { objektNaRadek, radekNaObjekt, prazdnyRadek, pismeno } from './prevod.js';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -191,7 +191,8 @@ export class SheetsUloziste {
     if (!objs.length) return [];
     const hl = this.hlavicky[tab];
     if (!hl) throw new Error('V tabulce chybí list „' + tab + '“.');
-    const out = objs.map((o) => ({ ...o, ...(hl.includes('id') ? { id: o.id || noveId() } : {}) }));
+    const cas = casZapisu();
+    const out = objs.map((o) => ({ ...o, ...(hl.includes('id') ? { id: o.id || noveId() } : {}), ...(maZapsano(tab) && !o.zapsano ? { zapsano: cas } : {}) }));
     const j = await volej(this.token, SHEETS + '/' + this.id + '/values/' + encodeURIComponent(q(tab) + '!A1') +
       ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST',
       body: { values: out.map((o) => objektNaRadek(tab, hl, o)) } });

@@ -70,7 +70,7 @@ export function cisteJmeniVCase(ctx, mesicu = 24) {
   const out = [];
   for (const d of body) {
     let s = 0, neco = false;
-    for (const u of ucty) { const v = zustatekK(stavy, u.id, d); if (v) { s += v.zustatek; neco = true; } }
+    for (const u of ucty) { const z = ctx.zustatekUctu(u.id, d); const v = z !== null ? { zustatek: z } : zustatekK(stavy, u.id, d); if (v) { s += v.zustatek; neco = true; } }
     for (const i of inv) { const r = radaInvestice(ih, i.id).filter((b) => b.datum <= d); if (r.length) { s += r[r.length - 1].hodnota; neco = true; } }
     for (const [t, znam] of rucni) for (const x of ctx.data(t)) {
       if (x.aktivni === false) continue;
@@ -178,7 +178,7 @@ function stavyForm(ctx) {
   const skupiny = [];
   pole.forEach((p) => { let s = skupiny.find((x) => x.n === p.skupina); if (!s) { s = { n: p.skupina, pole: [] }; skupiny.push(s); } s.pole.push(p); });
   return html`<form class="card c-blue" data-akce="stavy.ulozit" autocomplete="off">
-    <div class="formbar"><div><h2>Stavy účtů a produktů</h2><div class="muted small">Zapiš aktuální hodnoty. Uloží se jen změněná políčka, historie zůstane.</div></div>
+    <div class="formbar"><div><h2>Stavy účtů a produktů</h2><div class="muted small">Zapiš aktuální hodnoty. Uloží se jen změněná políčka, historie zůstane. Zůstatky účtů se od zadaného stavu dál dopočítávají samy z plateb, trvalých plateb a výnosů.</div></div>
       <div class="field" style="min-width:180px"><label for="sDatum">Ke dni</label><input id="sDatum" name="datum" type="date" value="${ctx.dnes}" required></div></div>
     ${skupiny.map((s) => html`<h3>${s.n}</h3><div class="form">${s.pole.map((p) => html`
       <div class="field"><label for="s_${p.klic}">${p.label}</label>

@@ -1,5 +1,5 @@
 /* Úložiště v paměti – ukázkový režim bez přihlášení. Po zavření stránky se vše zapomene. */
-import { TABULKY, VERZE_SCHEMATU, noveId } from '../schema.js';
+import { TABULKY, VERZE_SCHEMATU, noveId, casZapisu, maZapsano } from '../schema.js';
 
 export class PametUloziste {
   constructor(vychozi) {
@@ -19,7 +19,8 @@ export class PametUloziste {
   async pridej(tab, obj) { return (await this.pridejVice(tab, [obj]))[0]; }
   async pridejVice(tab, objs) {
     if (!this.data[tab]) this.data[tab] = [];
-    const out = objs.map((o) => ({ ...o, id: o.id || (TABULKY[tab].sloupce.some((s) => s[0] === 'id') ? noveId() : undefined) }));
+    const cas = casZapisu();
+    const out = objs.map((o) => ({ ...o, id: o.id || (TABULKY[tab].sloupce.some((s) => s[0] === 'id') ? noveId() : undefined), ...(maZapsano(tab) && !o.zapsano ? { zapsano: cas } : {}) }));
     this.data[tab].push(...out);
     return out;
   }

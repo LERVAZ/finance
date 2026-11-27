@@ -15,16 +15,21 @@ export function zustatekK(stavy, id, kDatu) {
 /** Srážková daň z úroků (15 %). */
 export const SRAZKOVA_DAN = 0.15;
 
-/** Aktuální zůstatek a změna proti poslednímu stavu před začátkem tohoto měsíce. Úrok spořicího účtu je už po dani. */
-export function prehledUctu(ucet, stavy, dnes) {
-  const ted = zustatekK(stavy, ucet.id);
+/**
+ * Aktuální zůstatek a změna proti stavu na konci minulého měsíce. Úrok spořicího účtu je už po dani.
+ * vyp = dopočítaný zůstatek (js/vypocty/zustatky.js) k dnešku, vypMinule = dopočítaný zůstatek ke konci minulého měsíce.
+ * Bez nich se bere poslední zadaný stav.
+ */
+export function prehledUctu(ucet, stavy, dnes, vyp = null, vypMinule = null) {
+  const ted = vyp && vyp.kotva ? { zustatek: vyp.zustatek, datum: dnes } : zustatekK(stavy, ucet.id);
   const zacatekMesice = dnes.slice(0, 8) + '01';
   const s = stavyUctu(stavy, ucet.id).filter((x) => x.datum < zacatekMesice);
-  const minule = s.length ? Number(s[s.length - 1].zustatek) : null;
+  const minule = vypMinule && vypMinule.kotva ? vypMinule.zustatek : s.length ? Number(s[s.length - 1].zustatek) : null;
   const urok = Number(ucet.urok_pa) || 0;
   const zustatek = ted ? ted.zustatek : null;
   return {
     ...ucet, zustatek, k_datu: ted ? ted.datum : null, minule,
+    kotva: vyp ? vyp.kotva : null, zmenyOdStavu: vyp ? vyp.zmeny : [], dorovnano: vyp ? vyp.dorovnano : 0,
     zmena: zustatek !== null && minule !== null ? zustatek - minule : null,
     vynosMesicne: ucet.typ === 'sporici' && zustatek ? zustatek * (urok / 100) / 12 * (1 - SRAZKOVA_DAN) : null,
     // odhad ke konci měsíce: platí, když peníze zůstanou na účtu celý měsíc (banka počítá z denních zůstatků)

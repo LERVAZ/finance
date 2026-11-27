@@ -2,8 +2,7 @@
 import { html, raw, karta, dlazdice, trida } from '../html.js';
 import { kc, sk, cislo, datumKratce, precti, MESICE, TYPY_POHYBU } from '../texty.js';
 import { seznamObdobi, klicObdobi, kalendarVyplat } from '../vypocty/obdobi.js';
-import { zmenaSporiciho, jeVydaj } from '../vypocty/utraty.js';
-import { zustatekK } from '../vypocty/ucty.js';
+import { jeVydaj } from '../vypocty/utraty.js';
 import { sloupce, cv } from '../grafy.js';
 import { vykresliDlazdice } from '../rozlozeni.js';
 import { pridejMesice, pridejDny } from '../vypocty/datumy.js';
@@ -73,7 +72,7 @@ function zalozka(ctx) {
       ${dlazdice('Ostatní výdaje', '−' + kc(C.vydaje), C.vydaje ? 'var(--red)' : '')}
       ${sporici ? dlazdice(sporici.nazev + ' teď', kc(sporici.zustatek), 'var(--c-blue)') : ''}
     </div>
-    <div class="small muted">Na spořicí převedeno ${kc(C.naSporici)}, zpět ze spořicího ${kc(C.zeSporiciho)} (převody se jako útrata nepočítají).
+    <div class="small muted">Na spořicí převedeno ${kc(C.naSporici)}, zpět ze spořicího ${kc(C.zeSporiciho + C.dorovnano)}${C.dorovnano ? ' (z toho dorovnání běžného účtu ' + kc(C.dorovnano) + ')' : ''}. Převody se jako útrata nepočítají.
       ${C.uzavrene && Math.round(C.naBeznem) ? html` Rozdíl proti „zbylo“ ${sk(C.naBeznem)} zůstal na běžném účtu, nebo chybí zapsaný převod.` : ''}
       ${C.odhad ? html` · <button type="button" class="linkbtn" data-akce="utraty.zapsatVyplatu">zapsat skutečnou výplatu</button>` : ''}</div>`) });
   if (ctx.zapnuto('trvale')) {
@@ -97,20 +96,30 @@ function zalozka(ctx) {
   return vykresliDlazdice(ctx, 'utraty', dl, { vedle: vyber });
 }
 
+/** Popisek a výchozí účet pole „účet“ podle typu platby. */
+function ucetProTyp(ctx, typ) {
+  if (typ === 'Na spořicí') return { l: 'Na spořicí účet', id: ctx.cfg.ucet_sporici || '' };
+  if (typ === 'Příjem') return { l: 'Na účet', id: ctx.cfg.ucet_vyplaty || '' };
+  return { l: 'Z účtu', id: ctx.cfg.ucet_vyplaty || '' };
+}
+
 function zapisPlatby(ctx) {
   const kategorie = ctx.kategorie();
+  const ucty = ctx.zapnuto('ucty') ? ctx.data('ucty').filter((u) => u.aktivni !== false && u.id) : [];
   const posledni = [...ctx.data('pohyby')].sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0)).slice(0, 20);
   const p = ctx.ui.predvyplnit || {};
   return html`<form class="card c-teal" data-akce="utraty.pridat" autocomplete="off">
     <h2>Nová platba nebo převod</h2>
     <div class="form5">
-      <div class="field"><label for="pT">Typ</label><select id="pT" name="typ" data-zmena="utraty.typ">${TYPY_POHYBU.map((t) => html`<option value="${t.id}" ${t.id === (p.typ || 'Výdaj') ? 'selected' : ''}>${t.popis}</option>`)}</select></div>
+      <div class="field"><label for="pT">Typ</label><select id="pT" name="typ" data-zmena="utraty.typ">${TYPY_POHYBU.filter((t) => !t.zastarale || t.id === p.typ).map((t) => html`<option value="${t.id}" ${t.id === (p.typ || 'Výdaj') ? 'selected' : ''}>${t.popis}</option>`)}</select></div>
       <div class="field"><label for="pN">Za co</label><input id="pN" name="popis" value="${p.popis || ''}" placeholder="např. nákup, telefon…"></div>
       <div class="field"><label for="pA">Částka</label><input id="pA" name="castka" inputmode="decimal" required value="${p.castka ? cislo(p.castka) : ''}" placeholder="0"></div>
       <div class="field"><label for="pK">Kategorie</label><select id="pK" name="kategorie" ${p.typ && !jeVydaj(p.typ) ? 'disabled' : ''}>${kategorie.map((k) => html`<option>${k}</option>`)}</select></div>
       <div class="field"><label for="pD">Datum</label><input id="pD" name="datum" type="date" required value="${p.datum || ctx.dnes}"></div>
+      ${ucty.length ? html`<div class="field"><label for="pU">${ucetProTyp(ctx, p.typ || 'Výdaj').l}</label><select id="pU" name="ucet_id">${ucty.map((u) => html`<option value="${u.id}" ${u.id === (p.ucet_id || ucetProTyp(ctx, p.typ || 'Výdaj').id) ? 'selected' : ''}>${u.banka} – ${u.nazev}</option>`)}</select></div>` : ''}
       <button type="submit">Přidat</button>
     </div>
+    ${ucty.length ? html`<div class="note">Zůstatky účtů se dopočítají samy od posledního stavu v Zápis → Stavy. Když by ${ctx.cfg.ucet_vyplaty ? 'běžný účet' : 'účet výplaty'} šel do mínusu, zbytek se vezme ze spořicího.</div>` : ''}
   </form>
   <section class="card"><h2>Poslední pohyby</h2><div class="mlist">${posledni.length ? posledni.map((x) => radekPohybu(x)) : html`<div class="muted small">Zatím nic zapsaného.</div>`}</div></section>`;
 }
@@ -133,20 +142,14 @@ function nabidnoutVyplatu(ctx, C) {
   return ctx.dnes >= pridejDny(pridejDny(C.hranice.konec, 1), -10);
 }
 
-/** Pohyb na spořicí / ze spořicího: zapíše nový stav spořicího účtu (historie zůstane čitelná). */
-async function upravSporici(ctx, delta, kDatu, popis) {
-  const id = ctx.cfg.ucet_sporici;
-  if (!delta || !id || !ctx.zapnuto('ucty') || !ctx.store.maTabulku('stavy')) return '';
-  const pred = zustatekK(ctx.data('stavy'), id);
-  if (!pred) return ' Spořicí účet nemá zadaný zůstatek, zůstatek se neupravil.';
-  const d = pred.datum > kDatu ? pred.datum : kDatu;
-  await ctx.store.pridej('stavy', { datum: d, ucet_id: id, zustatek: pred.zustatek + delta, zdroj: 'pohyb', poznamka: popis });
-  return ' Spořicí účet ' + sk(delta) + '.';
-}
-
 const akce = {
   'utraty.obdobi': (ctx, el) => { ctx.ui.obdobi = el.value; },
-  'utraty.typ': (ctx, el) => { const k = el.form.querySelector('[name="kategorie"]'); if (k) k.disabled = !jeVydaj(el.value); return false; },
+  'utraty.typ': (ctx, el) => {
+    const k = el.form.querySelector('[name="kategorie"]'); if (k) k.disabled = !jeVydaj(el.value);
+    const u = el.form.querySelector('[name="ucet_id"]');
+    if (u) { const v = ucetProTyp(ctx, el.value); if (v.id) u.value = v.id; const l = el.form.querySelector('label[for="pU"]'); if (l) l.textContent = v.l; }
+    return false;
+  },
   'utraty.zapsatVyplatu': (ctx) => {
     const klic = ctx.ui.obdobi || ctx.aktualniKlic;
     // u aktuálního období dnešek (výplata právě přišla a začne nové období), u starších začátek období
@@ -158,22 +161,21 @@ const akce = {
     const castka = precti(f.castka);
     if (castka === null || isNaN(castka) || !f.datum) throw new Error('Vyplň datum a částku.');
     if (f.typ === 'Ze spořicího' && !f.popis.trim()) throw new Error('U výdaje ze spořicího napiš, za co to bylo.');
+    if (f.typ === 'Na spořicí' && f.ucet_id && f.ucet_id === ctx.cfg.ucet_vyplaty) throw new Error('Převod na spořicí: vyber spořicí účet, kam peníze jdou.');
     const z = { datum: f.datum, popis: f.popis.trim(), castka: Math.abs(castka), typ: f.typ,
-      kategorie: jeVydaj(f.typ) ? (f.kategorie || 'Ostatní') : '', ucet_id: ctx.cfg.ucet_sporici && zmenaSporiciho(f.typ, 1) ? ctx.cfg.ucet_sporici : '', zdroj: 'ručně' };
+      kategorie: jeVydaj(f.typ) ? (f.kategorie || 'Ostatní') : '', ucet_id: f.ucet_id || ucetProTyp(ctx, f.typ).id, zdroj: 'ručně' };
     await ctx.store.pridej('pohyby', z);
-    const sp = await upravSporici(ctx, zmenaSporiciho(z.typ, z.castka), z.datum, (z.popis || z.typ));
     ctx.ui.predvyplnit = null;
     // kalendář znovu i s novým pohybem (zapsaná výplata posune začátek období)
     ctx.ui.obdobi = klicObdobi(z.datum, kalendarVyplat(ctx.vyplataDen(), ctx.data('pohyby'), ctx.cfg.vyplata_castka));
-    ctx.zprava('Přidáno: ' + (z.popis || z.typ) + ' ' + kc(z.castka) + '.' + sp);
+    ctx.zprava('Přidáno: ' + (z.popis || z.typ) + ' ' + kc(z.castka) + '.');
   },
   'utraty.smazat': async (ctx, el) => {
     const p = ctx.data('pohyby').find((x) => x.id === el.dataset.id);
     if (!p) return;
     if (!ctx.potvrd('Smazat „' + (p.popis || p.typ) + '“ ' + kc(p.castka) + ' z ' + datumKratce(p.datum) + '? Řádek se z tabulky odstraní.')) return;
     await ctx.store.smaz('pohyby', p.id);
-    const sp = await upravSporici(ctx, -zmenaSporiciho(p.typ, p.castka), ctx.dnes, 'zrušeno: ' + (p.popis || p.typ));
-    ctx.zprava('Smazáno.' + sp);
+    ctx.zprava('Smazáno. Zůstatky účtů se přepočítaly.');
   }
 };
 

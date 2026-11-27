@@ -20,7 +20,7 @@ export function ukazkovaData(dnes) {
     const d = iso(y, m, dniVMesici(y, m));
     for (const id of Object.keys(zaklad)) stavy.push({ id: 's' + id + i, datum: d, ucet_id: id, zustatek: zaklad[id] + prirustek[id] * (6 - i), zdroj: 'ručně' });
   }
-  for (const id of Object.keys(zaklad)) stavy.push({ id: 's' + id + 't', datum: dnes, ucet_id: id, zustatek: zaklad[id] + prirustek[id] * 6 + (id === 'a1' ? 2350 : 0), zdroj: 'ručně' });
+  for (const id of Object.keys(zaklad)) stavy.push({ id: 's' + id + 't', datum: pridejDny(dnes, -6), ucet_id: id, zustatek: zaklad[id] + prirustek[id] * 6 + (id === 'a1' ? 2350 : 0), zdroj: 'ručně' });
 
   const trvale_platby = [
     { id: 't1', den: 16, nazev: 'Nájem a služby', castka: 14500, kategorie: 'Bydlení', ucet_id: 'a1', typ: 'Výdaj', aktivni: true },

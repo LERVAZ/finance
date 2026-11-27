@@ -5,7 +5,8 @@ import { dnes as dnesV } from './vypocty/datumy.js';
 import { klicObdobi } from './vypocty/obdobi.js';
 import { souhrnObdobi } from './vypocty/utraty.js';
 import { prehledUctu } from './vypocty/ucty.js';
-import { zapnute } from './moduly/registr.js';
+import { zapnute, vychoziModuly, tabulkyProModuly } from './moduly/registr.js';
+import { VERZE_SCHEMATU } from './schema.js';
 import { PametUloziste } from './uloziste/pamet.js';
 import { SheetsUloziste } from './uloziste/sheets.js';
 import { ukazkovaData } from './ukazka.js';
@@ -241,6 +242,13 @@ app.pripojTabulku = async () => {
   // jednou pro každou verzi aplikace kopie tabulky na Disk (na pozadí, nezdržuje)
   s.zalohujProVerzi(VERZE).then((z) => { if (z) zprava('Záloha tabulky pro verzi ' + VERZE + ' je na tvém Disku.'); }).catch((e) => console.warn('Záloha se nepovedla', e));
   if (!s.config.dokonceno) { pruvodceStav.krok = 'zaklad'; app.rezim = 'pruvodce'; return; }
+  // nová verze schématu: doplnit chybějící sloupce (jen přidávání, předtím záloha tabulky)
+  if ((Number(s.config.schema_version) || 0) < VERZE_SCHEMATU) {
+    try {
+      const zmeny = await s.zajistiSchema(tabulkyProModuly(Array.isArray(s.config.moduly) ? s.config.moduly : vychoziModuly()));
+      if (zmeny.length) zprava('Tabulka doplněna: ' + zmeny.join('; ') + '. Předtím se uložila záloha.');
+    } catch (e) { console.warn('Doplnění tabulky se nepovedlo', e); zprava(e.message, true); }
+  }
   app.rezim = 'aplikace';
 };
 
