@@ -1,5 +1,6 @@
 /* Měsíční přehled útrat. Čisté funkce bez DOM a bez tabulky. */
 import { hraniceObdobi, datumVObdobi, klicObdobi, kalendarVyplat, jeVyplata } from './obdobi.js';
+import { pridejDny } from './datumy.js';
 
 const soucet = (arr) => arr.reduce((s, x) => s + (Number(x.castka) || 0), 0);
 
@@ -29,11 +30,49 @@ export function trvaleVObdobi({ trvale, klic, vyplataDen, dnes, ucetVyplaty }) {
 }
 
 /**
+ * Běžný účet (účet výplaty) během období jen z pohybů: začne zůstatkem den před výplatou
+ * (zustatekBezneho, záporný se bere jako 0), přičítá příjmy a převody ze spořicího, odečítá výdaje,
+ * převody na spořicí a trvalé platby, které už odešly. Když by na konci dne byl v mínusu, chybějící
+ * částka se „dorovná ze spořicího“. Vrací { dorovnano, konec } (konec = kolik na běžném zůstalo).
+ */
+function simulaceBezneho(v, b, poh, trv, odhadVyplaty) {
+  const ucet = v.ucetVyplaty || '';
+  const zBezneho = (id) => !ucet || !id || id === ucet;
+  const doDne = b.konec < v.dnes ? b.konec : v.dnes;
+  const zmeny = [];
+  // nezapsaná výplata (odhad) přijde první den období, stejně jako se počítá do příjmů
+  if (odhadVyplaty && b.zacatek <= doDne) zmeny.push([b.zacatek, odhadVyplaty]);
+  for (const p of poh) {
+    if (p.datum > doDne) continue;
+    const c = Math.abs(Number(p.castka) || 0);
+    if (p.typ === 'Příjem' && zBezneho(p.ucet_id)) zmeny.push([p.datum, c]);
+    else if (p.typ === 'Výdaj' && zBezneho(p.ucet_id)) zmeny.push([p.datum, -c]);
+    else if (p.typ === 'Na spořicí') zmeny.push([p.datum, -c]);
+    else if (p.typ === 'Převod ze spořicího') zmeny.push([p.datum, c]);
+  }
+  trv.filter((x) => x.datum && x.datum <= doDne).forEach((x) => zmeny.push([x.datum, -Math.abs(Number(x.castka) || 0)]));
+  // trvalé příjmy na účet výplaty (kromě samotné výplaty, ta je zapsaná jako pohyb)
+  (v.trvale || []).filter((t) => t.aktivni !== false && t.typ === 'Příjem' && (!ucet || t.ucet_id === ucet)
+      && !jeVyplata({ typ: 'Příjem', datum: 'x', popis: t.nazev, castka: t.castka }, v.vyplataOcekavana))
+    .forEach((t) => { const d = datumVObdobi(Number(t.den) || 0, v.klic, v.vyplataDen); if (d && d <= doDne) zmeny.push([d, Math.abs(Number(t.castka) || 0)]); });
+  zmeny.sort((a, c) => (a[0] < c[0] ? -1 : a[0] > c[0] ? 1 : c[1] - a[1]));
+  const start = typeof v.zustatekBezneho === 'function' ? Number(v.zustatekBezneho(pridejDny(b.zacatek, -1))) || 0 : 0;
+  let z = Math.max(0, start), dorovnano = 0;
+  zmeny.forEach(([d, c], i) => {
+    z += c;
+    if ((i === zmeny.length - 1 || zmeny[i + 1][0] !== d) && z < 0) { dorovnano -= z; z = 0; }
+  });
+  return { dorovnano, konec: z };
+}
+
+/**
  * Souhrn období od výplaty do výplaty.
- * vstup: { klic, vyplataDen (číslo nebo kalendář výplat), dnes, trvale[], pohyby[], ucetVyplaty, vyplataOcekavana, dorovnani[] }
- * dorovnani = dny, kdy se běžný účet dorovnal ze spořicího ({ datum, castka }) – snižuje, kolik na spořicím přibylo.
- * zbyva = příjmy − trvalé, které už odešly − výdaje (u uzavřeného období = konečný výsledek);
- * zbyvaPoVsech = příjmy − všechny trvalé − výdaje. Převody na/ze spořicího se neodečítají.
+ * vstup: { klic, vyplataDen (číslo nebo kalendář výplat), dnes, trvale[], pohyby[], ucetVyplaty, vyplataOcekavana, zustatekBezneho }
+ * zustatekBezneho(datum) → zůstatek účtu výplaty k datu (nebo null) – odkud začíná běžný účet v období.
+ * zbyvaPoVsech = příjmy − všechny trvalé platby období (mění se jen se změnou trvalých plateb);
+ * zbyva = příjmy − všechny trvalé (i čekající) − ostatní výdaje. Převody na/ze spořicího se neodečítají.
+ * naSporiciZObdobi = převody na spořicí − platby ze spořicího − dorovnání běžného účtu (viz simulaceBezneho);
+ *   když je běžný většinou na nule, vyjde zhruba zbyva + trvalé, které ještě čekají.
  */
 export function souhrnObdobi(v) {
   v = { ...v, vyplataDen: kalendarVyplat(v.vyplataDen, v.pohyby, v.vyplataOcekavana) };
@@ -54,13 +93,18 @@ export function souhrnObdobi(v) {
   const pridej = (k, c) => { k = k || 'Ostatní'; kategorie[k] = (kategorie[k] || 0) + (Number(c) || 0); };
   trv.forEach((x) => pridej(x.kategorie, x.castka));
   poh.filter((p) => jeVydaj(p.typ)).forEach((p) => pridej(p.kategorie, p.castka));
-  const zbyvaPoVsech = prijmy - trvSoucet - vydaje;
-  const zbyva = prijmy - trvOdeslo - vydaje;
-  const dorovnano = soucet((v.dorovnani || []).filter((d) => d.datum >= b.zacatek && d.datum <= b.konec));
+  const zbyvaPoVsech = prijmy - trvSoucet;
+  const zbyva = prijmy - trvSoucet - vydaje;
+  // Kolik na spořicím přibylo: převody na spořicí − platby ze spořicího − dorovnání běžného účtu.
+  // Dorovnání se tu počítá jen z pohybů období (běžný od zůstatku před výplatou, po dnech, mínus
+  // se vezme ze spořicího), takže nezávisí na tom, kdy byl naposled zadán stav účtu.
+  const bezny = simulaceBezneho(v, b, poh, trv, odhad ? Number(v.vyplataOcekavana) || 0 : 0);
+  const dorovnano = bezny.dorovnano;
   const naSporiciZObdobi = naSporici - zeSporiciho - dorovnano;
   return {
     hranice: b, trvale: trv, pohyby: poh, prijmy, odhad, vyplata, trvSoucet, trvOdeslo, trvCeka: trvSoucet - trvOdeslo, vydaje, naSporici, zeSporiciho, dorovnano,
-    zbyva, zbyvaPoVsech, naSporiciZObdobi, naBeznem: zbyvaPoVsech - naSporiciZObdobi,
+    naBeznem: bezny.konec,
+    zbyva, zbyvaPoVsech, naSporiciZObdobi,
     uzavrene: b.konec < v.dnes, aktualni: b.zacatek <= v.dnes && v.dnes <= b.konec,
     kategorie: Object.entries(kategorie).map(([nazev, castka]) => ({ nazev, castka })).sort((a, c) => c.castka - a.castka)
   };

@@ -47,7 +47,12 @@ Aplikace založí na tvém Disku tabulku **Finance – data**.
 Na **Přehledu** je karta **Výplata** se dvěma čísly:
 
 - **Minulé období** – kolik ti zbylo z minulé výplaty (nebo kolik jsi utratil navíc).
-- **Zbývá z výplaty teď** – kolik ti z aktuální výplaty ještě zbývá.
+- **Zbývá z výplaty teď** – výplata minus všechny trvalé platby období (i ty, které teprve odejdou) minus všechny ostatní platby. Když je v mínusu, musel jsi sáhnout do rezervy na spořicím účtu.
+
+Pod tím jsou dva řádky:
+
+- **po všech trvalých platbách** – výplata minus všechny trvalé platby období, nic dalšího. Změní se jen, když změníš trvalé platby.
+- **na spořicí přibylo od výplaty** – převody na spořicí minus platby ze spořicího a dorovnání běžného účtu. Když máš běžný účet většinou na nule, je to „zbývá z výplaty“ plus trvalé platby, které ještě neodešly (ty peníze zatím leží na spořicím). Číslo se nemění, když přepíšeš zůstatek účtu ve Stavech.
 
 Dál tu najdeš čisté jmění, spořicí účty, nejbližší platby a další karty podle zapnutých modulů.
 

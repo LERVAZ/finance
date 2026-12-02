@@ -32,7 +32,7 @@ function dveCisla(ctx, P, C, nadpisMinule = 'Minulé období') {
     <div class="dc hl"><span class="l">${popisZbyva(C)}</span>
       <span class="v num ${trida(C.zbyva)}">${sk(C.zbyva)}${C.odhad ? html` <span class="small muted">odhad</span>` : ''}</span>
       <span class="p">${C.hranice.popisek}</span>
-      ${ctx.zapnuto('trvale') && C.trvCeka > 0 ? html`<span class="p">po všech trvalých platbách <b class="num ${trida(C.zbyvaPoVsech)}">${sk(C.zbyvaPoVsech)}</b> <span class="muted">(čeká −${kc(C.trvCeka)})</span></span>` : ''}
+      ${ctx.zapnuto('trvale') && C.trvale.length ? html`<span class="p">po všech trvalých platbách <b class="num ${trida(C.zbyvaPoVsech)}">${sk(C.zbyvaPoVsech)}</b>${C.trvCeka > 0 ? html` <span class="muted">(z toho ještě čeká −${kc(C.trvCeka)})</span>` : ''}</span>` : ''}
       <span class="p">na spořicí přibylo ${zaObdobi(C)} <b class="num ${trida(C.naSporiciZObdobi)}">${sk(C.naSporiciZObdobi)}</b></span></div>
   </div>`;
 }
@@ -74,7 +74,7 @@ function zalozka(ctx) {
       ${sporici ? dlazdice(sporici.nazev + ' teď', kc(sporici.zustatek), 'var(--c-blue)') : ''}
     </div>
     <div class="small muted">Na spořicí převedeno ${kc(C.naSporici)}, zpět ze spořicího ${kc(C.zeSporiciho + C.dorovnano)}${C.dorovnano ? ' (z toho dorovnání běžného účtu ' + kc(C.dorovnano) + ')' : ''}. Převody se jako útrata nepočítají.
-      ${C.uzavrene && Math.round(C.naBeznem) ? html` Rozdíl proti „zbylo“ ${sk(C.naBeznem)} zůstal na běžném účtu, nebo chybí zapsaný převod.` : ''}
+      ${Math.round(C.naBeznem) > 0 ? html` Na běžném účtu ${C.uzavrene ? 'z období zůstalo' : 'teď zůstává'} ${kc(C.naBeznem)} (nepřevedeno na spořicí).` : ''}
       ${C.odhad ? html` · <button type="button" class="linkbtn" data-akce="utraty.zapsatVyplatu">zapsat skutečnou výplatu</button>` : ''}</div>`) });
   if (ctx.zapnuto('trvale')) {
     const odeslo = C.trvale.filter((x) => x.odeslo).length;

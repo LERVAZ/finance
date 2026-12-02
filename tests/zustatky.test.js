@@ -96,8 +96,9 @@ test('aplikace: zápis výdaje sníží zůstatek, mínus dorovná spořicí, st
   // běžný 1000 − 3000 → dorovnáno 2000 → 0; převod 500 na spořicí → −500 → dorovnáno 500 → 0
   assert.deepEqual(u, { b: 0, s: 50000 - 2000 + 500 - 500 });
   const C = ctx().obdobi(ctx().aktualniKlic);
-  assert.equal(C.dorovnano, 2500);
-  assert.equal(C.naSporiciZObdobi, 500 - 2500);
+  // přibylo se počítá jen z pohybů období; stav zadaný až uprostřed prvního období (1000) se nezná → běžný od 0
+  assert.equal(C.dorovnano, 3500);
+  assert.equal(C.naSporiciZObdobi, 500 - 3500);
 });
 
 test('výplata vedená jako trvalá platba se nepřičte (počítá se ze zapsané výplaty)', () => {
@@ -105,4 +106,42 @@ test('výplata vedená jako trvalá platba se nepřičte (počítá se ze zapsan
     trvale: [{ nazev: 'Výplata', den: 21, castka: 40000, typ: 'Příjem', ucet_id: 'b' }, { nazev: 'Nájemné od podnájemníka', den: 21, castka: 3000, typ: 'Příjem', ucet_id: 'b' }],
     pohyby: [{ datum: '2026-11-21', typ: 'Příjem', castka: 40000, popis: 'Výplata' }], dnes: '2026-11-22' });
   assert.equal(z.get('b').zustatek, 30000 + 40000 + 3000);
+});
+
+test('stav spořicího zadaný po platbě týž den: dorovnání se od spořicího znovu neodečte', () => {
+  const z = vypoctiZustatky({ ucty: [{ id: 'b' }, { id: 's' }], cfg: { ucet_vyplaty: 'b', ucet_sporici: 's' }, dnes: '2026-11-30',
+    stavy: [{ datum: '2026-11-10', ucet_id: 'b', zustatek: 400, zapsano: '2026-11-10 08:00:00' },
+      { datum: '2026-11-10', ucet_id: 's', zustatek: 60000, zapsano: '2026-11-10 08:00:00' },
+      { datum: '2026-11-27', ucet_id: 's', zustatek: 58400, zapsano: '2026-11-27 10:05:00' }],
+    pohyby: [{ datum: '2026-11-27', typ: 'Výdaj', castka: 2000, zapsano: '2026-11-27 10:00:00' },
+      { datum: '2026-11-30', typ: 'Výdaj', castka: 3000, zapsano: '2026-11-30 09:00:00' }] });
+  assert.equal(z.get('b').zustatek, 0);
+  assert.equal(z.get('b').dorovnano, 1600 + 3000);
+  assert.equal(z.get('s').zustatek, 58400 - 3000);
+});
+
+test('na spořicí přibylo = převody − platby − dorovnání z pohybů období, nezmění se po zadání nového stavu', async () => {
+  const { PametUloziste } = await import('../js/uloziste/pamet.js');
+  const { vytvorKontext } = await import('../js/kontext.js');
+  const s = new PametUloziste({ config: { moduly: ['ucty', 'utraty', 'trvale'], ucet_vyplaty: 'b', ucet_sporici: 's', vyplata_den: 15, vyplata_castka: 10000 },
+    data: { ucty: [{ id: 'b', banka: 'A', nazev: 'Běžný', typ: 'bezny' }, { id: 's', banka: 'A', nazev: 'Spořicí', typ: 'sporici' }],
+      stavy: [{ datum: '2026-11-10', ucet_id: 'b', zustatek: 0, zdroj: 'ručně', zapsano: '2026-11-10 08:00:00' },
+        { datum: '2026-11-10', ucet_id: 's', zustatek: 50000, zdroj: 'ručně', zapsano: '2026-11-10 08:00:00' }],
+      pohyby: [{ id: '1', datum: '2026-11-15', typ: 'Příjem', castka: 10000, popis: 'Výplata', zapsano: '2026-11-15 08:00:00' },
+        { id: '2', datum: '2026-11-15', typ: 'Na spořicí', castka: 10000, zapsano: '2026-11-15 08:01:00' },
+        { id: '3', datum: '2026-11-27', typ: 'Výdaj', castka: 2000, kategorie: 'Jídlo', zapsano: '2026-11-27 10:00:00' }],
+      trvale_platby: [{ id: 't1', nazev: 'Nájem', den: 20, castka: 6000, typ: 'Výdaj', ucet_id: 'b' },
+        { id: 't2', nazev: 'Voda', den: 10, castka: 1800, typ: 'Výdaj', ucet_id: 'b' }] } });
+  const ctx = () => vytvorKontext({ store: s, dnes: '2026-12-01' });
+  let C = ctx().obdobi(ctx().aktualniKlic);
+  assert.equal(C.zbyvaPoVsech, 10000 - 6000 - 1800);
+  assert.equal(C.zbyva, 10000 - 6000 - 1800 - 2000);
+  // spořicí 50000 → +10000 → −6000 a −2000 dorovnání = 52000; voda (10. 12.) ještě čeká
+  assert.equal(C.naSporiciZObdobi, 2000);
+  assert.equal(C.naSporiciZObdobi, C.zbyva + C.trvCeka);
+  // nové stavy podle banky: dorovnání před nimi z výpočtu zmizí, přibylo zůstane
+  s.data.stavy.push({ datum: '2026-12-01', ucet_id: 'b', zustatek: 0, zdroj: 'ručně', zapsano: '2026-12-01 11:41:00' },
+    { datum: '2026-12-01', ucet_id: 's', zustatek: 52000, zdroj: 'ručně', zapsano: '2026-12-01 11:41:00' });
+  C = ctx().obdobi(ctx().aktualniKlic);
+  assert.equal(C.naSporiciZObdobi, 2000);
 });

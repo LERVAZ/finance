@@ -126,21 +126,35 @@ export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [
   // po dnech: nejdřív příjmy, pak výdaje; na konci dne případné dorovnání ze spořicího
   udalosti.sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (b.castka > 0) - (a.castka > 0)));
   const bezny = cfg.ucet_vyplaty, sporici = cfg.ucet_sporici;
+  // Den, kdy byl zadán stav spořicího: dorovnání plateb zapsaných ještě před tím stavem už v zadaném
+  // zůstatku spořicího je, takže se od spořicího znovu neodečítá (běžný se dorovná i tak).
+  let zacatekDne = null, predStavemSporiciho = 0;
   const dorovnej = (datum) => {
     const b = vysl.get(bezny), s = vysl.get(sporici);
     if (!b || !s || !b.kotva || !s.kotva || bezny === sporici || datum < b.kotva.datum || datum < s.kotva.datum) return;
     if (b.zustatek >= 0) return;
     const c = -b.zustatek;
-    b.zustatek += c; s.zustatek -= c; b.dorovnano += c;
+    let uzVeStavu = 0;
+    if (datum === s.kotva.datum && s.kotva.zapsano && zacatekDne !== null) {
+      uzVeStavu = Math.min(c, Math.max(0, -(zacatekDne + predStavemSporiciho)));
+    }
+    const zeSporiciho = c - uzVeStavu;
+    b.zustatek += c; s.zustatek -= zeSporiciho; b.dorovnano += c;
     b.zmeny.push({ datum, popis: 'Dorovnáno ze spořicího účtu', castka: c, druh: 'dorovnani' });
-    s.zmeny.push({ datum, popis: 'Dorovnání běžného účtu', castka: -c, druh: 'dorovnani' });
+    if (zeSporiciho) s.zmeny.push({ datum, popis: 'Dorovnání běžného účtu', castka: -zeSporiciho, druh: 'dorovnani' });
   };
   let den = null;
+  const sk = sporici ? vysl.get(sporici) : null;
   for (const e of udalosti) {
     if (den && e.datum !== den) dorovnej(den);
+    if (e.datum !== den) {
+      const b = vysl.get(bezny);
+      zacatekDne = b && b.kotva ? b.zustatek : null; predStavemSporiciho = 0;
+    }
     den = e.datum;
     if (!plati(e.ucet_id, e.datum, e.zapsano)) continue;
     const v = vysl.get(e.ucet_id);
+    if (e.ucet_id === bezny && sk && sk.kotva && e.datum === sk.kotva.datum && (!e.zapsano || !sk.kotva.zapsano || e.zapsano <= sk.kotva.zapsano)) predStavemSporiciho += e.castka;
     v.zustatek += e.castka;
     v.zmeny.push({ datum: e.datum, popis: e.popis, castka: e.castka, druh: e.druh });
   }

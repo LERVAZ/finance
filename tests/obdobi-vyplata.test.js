@@ -59,7 +59,7 @@ test('scénář: zbývá teď, po trvalých, minulé období, na spořicí přib
   assert.equal(klic, '2026-11');
   const ted = souhrnObdobi({ ...v, klic });
   assert.equal(ted.hranice.popisek, '18. 11. – 19. 12. 2026');
-  assert.equal(ted.zbyva, 39900);
+  assert.equal(ted.zbyva, 8400); // výplata − všechny trvalé (i čekající) − výdaje
   assert.equal(ted.trvCeka, 31500);
   assert.equal(ted.zbyvaPoVsech, 8400);
   assert.equal(ted.naSporiciZObdobi, 8000);

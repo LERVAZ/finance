@@ -1,5 +1,10 @@
 # Co je nového
 
+## 1.5.1 – 2. 12. 2026
+- Karta Výplata počítá podle tebe: „po všech trvalých platbách“ = výplata − trvalé, „zbývá z výplaty teď“ = výplata − všechny trvalé − ostatní platby
+- „Na spořicí přibylo od výplaty“ se už nezmění, když přepíšeš zůstatek účtu
+- Stav spořicího zadaný po platbě ve stejný den se už neodečítá dvakrát
+
 ## 1.5.0 – 27. 11. 2026
 - Útraty: koláč „Za co jsem utratil“ – výdaje podle kategorií za zvolené i vlastní období, s platbami vybrané kategorie
 - Nastavení: kategorie jde přidat a odebrat, nové výchozí kategorie (Auto, Restaurace, Předplatné…)

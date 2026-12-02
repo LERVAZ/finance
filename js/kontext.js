@@ -36,7 +36,7 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
       klic, vyplataDen: ctx.kalendar(), dnes,
       trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : null,
       pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: cfg.vyplata_castka,
-      dorovnani: cfg.ucet_vyplaty && ctx.zustatky().get(cfg.ucet_vyplaty) ? ctx.zustatky().get(cfg.ucet_vyplaty).zmeny.filter((z) => z.druh === 'dorovnani') : [] })),
+      zustatekBezneho: cfg.ucet_vyplaty ? (d) => ctx.zustatekUctu(cfg.ucet_vyplaty, d) : null })),
     zprava, potvrd, prejdi
   };
   ctx.aktualniKlic = klicObdobi(dnes, ctx.kalendar());
