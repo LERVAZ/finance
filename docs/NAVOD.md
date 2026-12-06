@@ -140,6 +140,8 @@ Zatím umí **ČSOB**. Soubor si stáhneš na počítači: přihlas se do intern
 
 Stejný soubor (nebo překrývající se období) můžeš nahrát znovu – co už je uložené, se znovu nezapíše.
 
+**Chceš import udělat znovu načisto?** V **Účtech** rozklikni účet a klikni na **Smazat i s daty**. Aplikace napíše, kolik plateb, stavů a trvalých plateb smaže, a po potvrzení je smaže i s účtem. U účtu výplaty se zvlášť zeptá i na platby zapsané bez vybraného účtu. Předtím uloží zálohu tabulky na Disk. Pak můžeš soubor nahrát znovu a založit účet nový.
+
 Banky a produkty si můžeš rychle založit z jejich názvů v **Nastavení → Kde máš peníze?**.
 
 Kdo měl verzi 1.3.0 a zapnul v ní modul Napojení na banku, má v tabulce prázdné listy `banka_ucty` a `banka_pohyby`. Aplikace si jich nevšímá. Můžeš je smazat (v tabulce pravým tlačítkem na záložku listu → Smazat).

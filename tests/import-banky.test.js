@@ -108,3 +108,46 @@ test('aplikace: nahrání souboru, nový účet, uložení – zůstatek sedí s
   assert.equal(ui.ib.ucet, s.data.ucty[0].id);
   assert.ok(ui.ib.navrh.polozky.every((p) => !p.vybrano && p.duvod === 'už naimportováno'));
 });
+
+test('smazání účtu i s daty: platby, stavy, trvalé, nastavení; pak jde import znovu', async () => {
+  const { PametUloziste } = await import('../js/uloziste/pamet.js');
+  const { vytvorKontext } = await import('../js/kontext.js');
+  const utraty = (await import('../js/moduly/utraty.js')).default;
+  const ucty = (await import('../js/moduly/ucty.js')).default;
+  const s = new PametUloziste({ config: { moduly: ['ucty', 'utraty', 'trvale'] },
+    data: { ucty: [{ id: 'jiny', banka: 'Jiná', nazev: 'Jiný', typ: 'bezny', aktivni: true }], stavy: [{ id: 's0', datum: '2026-11-01', ucet_id: 'jiny', zustatek: 5 }],
+      pohyby: [{ id: 'rucni', datum: '2026-11-02', castka: 100, typ: 'Výdaj', ucet_id: '' }], trvale_platby: [] } });
+  const ui = {};
+  const dotazy = [];
+  const ctx = () => vytvorKontext({ store: s, dnes: '2026-12-06', ui, potvrd: (t) => { dotazy.push(t); return true; } });
+  await utraty.akce['ib.soubor'](ctx(), { files: [new File([CSV], 'export.csv')] });
+  assert.equal(ui.ib.ucet, ''); // jiný účet už existuje → musí se vybrat
+  utraty.akce['ib.ucet'](ctx(), { value: 'novy' });
+  ui.ib.navrh.navrhyTrvalych[0].vybrano = true;
+  await utraty.akce['ib.ulozit'](ctx(), null, {});
+  const id = s.config.ucet_vyplaty;
+  assert.equal(s.data.trvale_platby.length, 1);
+  dotazy.length = 0;
+  await ucty.akce['ucty.smazatVse'](ctx(), { dataset: { id } });
+  assert.match(dotazy[0], /6 plateb[\s\S]*1 zadaný stav[\s\S]*1 trvalá platba/);
+  assert.match(dotazy[1], /1 platba zapsaná bez vybraného účtu/);
+  assert.deepEqual(s.data.ucty.map((u) => u.id), ['jiny']);
+  assert.deepEqual(s.data.stavy.map((x) => x.id), ['s0']);
+  assert.equal(s.data.pohyby.length, 0);
+  assert.equal(s.data.trvale_platby.length, 0);
+  assert.equal(s.config.ucet_vyplaty, '');
+  // nahrání znovu: nic není „už naimportováno“
+  await utraty.akce['ib.soubor'](ctx(), { files: [new File([CSV], 'export.csv')] });
+  assert.ok(ui.ib.navrh.polozky.every((p) => p.vybrano));
+});
+
+test('smazání účtu: zrušení prvního dotazu nic nesmaže', async () => {
+  const { PametUloziste } = await import('../js/uloziste/pamet.js');
+  const { vytvorKontext } = await import('../js/kontext.js');
+  const ucty = (await import('../js/moduly/ucty.js')).default;
+  const s = new PametUloziste({ config: { moduly: ['ucty', 'utraty'] }, data: { ucty: [{ id: 'a', banka: 'B', nazev: 'N', aktivni: true }], stavy: [{ id: 's', ucet_id: 'a', datum: '2026-12-01', zustatek: 1 }], pohyby: [] } });
+  const r = await ucty.akce['ucty.smazatVse'](vytvorKontext({ store: s, dnes: '2026-12-06', potvrd: () => false }), { dataset: { id: 'a' } });
+  assert.equal(r, false);
+  assert.equal(s.data.ucty.length, 1);
+  assert.equal(s.data.stavy.length, 1);
+});

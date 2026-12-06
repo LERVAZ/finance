@@ -1,8 +1,7 @@
 {
-  "verze": "1.6.0",
+  "verze": "1.6.1",
   "datum": "2026-12-06",
   "novinky": [
-    "Import z banky: v Zápisu nahraješ export pohybů z ČSOB (CSV) a po náhledu se uloží platby i zůstatek",
-    "Import pozná duplicity, trvalé platby a převody mezi účty a umí založit nový účet a navrhnout trvalé platby"
+    "Účet jde smazat i s daty (Účty → účet → Smazat i s daty): platby, stavy a trvalé platby, předtím záloha tabulky – import pak jde udělat načisto"
   ]
 }

@@ -57,7 +57,8 @@ function polozky(ctx) {
     const pod = (typNazev(u.typ) === u.nazev ? (u.typ === 'sporici' ? '' : 'běžný účet') : typNazev(u.typ)) +
       (u.typ === 'sporici' && u.urok_pa ? ' · úrok ' + pct(u.urok_pa / 100, 1) + ' · ke konci měsíce ' + kc(u.odhadKonecMesice) + ' (+' + kc(u.vynosMesicne) + ' úrok)' : '');
     return { id: u.id, banka: u.banka, poradi: 100 + (Number(u.poradi) || 0), nazev: u.nazev, hodnota: u.zustatek || 0, hodnotaText: kc(u.zustatek), pod, detail,
-      tlacitka: [{ text: 'Upravit účet', akce: 'editor.otevrit', data: { tab: 'ucty', id: u.id } }, { text: 'Zapsat zůstatek', akce: 'prejdi', data: { tab: 'zapis', sub: 'stavy' } }] };
+      tlacitka: [{ text: 'Upravit účet', akce: 'editor.otevrit', data: { tab: 'ucty', id: u.id } }, { text: 'Zapsat zůstatek', akce: 'prejdi', data: { tab: 'zapis', sub: 'stavy' } },
+        { text: 'Smazat i s daty', akce: 'ucty.smazatVse', data: { id: u.id } }] };
   });
 }
 
@@ -99,5 +100,45 @@ export default {
   pridat: () => [{ text: 'Účet', akce: 'editor.otevrit', data: { tab: 'ucty' } }],
   editory: { ucty: editorUctu },
   jmeni: (ctx) => ctx.uctyPrehled().map((u) => ({ nazev: u.banka + ' – ' + u.nazev, hodnota: u.zustatek || 0, skupina: u.typ === 'sporici' ? 'Spořicí účty' : 'Běžné účty' })),
-  akce: {}
+  akce: {
+    /** Smaže účet natrvalo i s jeho platbami, stavy a trvalými platbami. Předtím záloha tabulky a dvojí dotaz. */
+    'ucty.smazatVse': async (ctx, el) => {
+      const u = ctx.data('ucty').find((x) => x.id === el.dataset.id);
+      if (!u) return;
+      const D = dataUctu({ pohyby: ctx.data('pohyby'), stavy: ctx.data('stavy'), trvale: ctx.data('trvale_platby'), dluhopisy: ctx.data('dluhopisy') }, u.id, ctx.cfg);
+      const n = (k, a, b, c) => k + ' ' + (k === 1 ? a : k > 1 && k < 5 ? b : c);
+      if (!ctx.potvrd('Smazat účet „' + u.banka + ' – ' + u.nazev + '“ natrvalo?\n\nSmaže se z tabulky:\n· ' + n(D.pohyby.length, 'platba', 'platby', 'plateb') +
+        '\n· ' + n(D.stavy.length, 'zadaný stav', 'zadané stavy', 'zadaných stavů') + '\n· ' + n(D.trvale.length, 'trvalá platba', 'trvalé platby', 'trvalých plateb') +
+        (D.dluhopisy ? '\n\n' + n(D.dluhopisy, 'dluhopis má', 'dluhopisy mají', 'dluhopisů má') + ' tento účet pro výnosy – zůstanou, jen bez účtu.' : '') +
+        '\n\nPředtím se uloží záloha tabulky na Disk.')) return false;
+      let bezUctu = [];
+      if (D.bezUctu.length && ctx.potvrd('U účtu výplaty je ještě ' + n(D.bezUctu.length, 'platba zapsaná', 'platby zapsané', 'plateb zapsaných') +
+        ' bez vybraného účtu (počítají se k tomuto účtu). Smazat je taky?\n\nOK = smazat i je, Zrušit = nechat je.')) bezUctu = D.bezUctu;
+      if (ctx.store.zalohuj && ctx.store.druh === 'sheets') {
+        try { await ctx.store.zalohuj('před smazáním účtu', ctx.store.verzeAplikace); } catch (e) { throw new Error('Nepodařilo se udělat zálohu tabulky, proto se nic nesmazalo. ' + e.message); }
+      }
+      if (D.pohyby.length || bezUctu.length) await ctx.store.smazVice('pohyby', [...D.pohyby, ...bezUctu]);
+      if (D.stavy.length) await ctx.store.smazVice('stavy', D.stavy);
+      if (D.trvale.length && ctx.store.maTabulku('trvale_platby')) await ctx.store.smazVice('trvale_platby', D.trvale);
+      await ctx.store.smazVice('ucty', [u.id]);
+      if (Object.keys(D.config).length) await ctx.store.nastavVice(D.config);
+      ctx.ui.ucet = '';
+      ctx.zprava('Účet „' + u.nazev + '“ i s daty je smazaný. Záloha tabulky je na Disku.');
+    }
+  }
 };
+
+/** Co všechno patří k účtu: id plateb, stavů, trvalých plateb; platby bez účtu (jen u účtu výplaty); nastavení k vynulování. */
+export function dataUctu({ pohyby = [], stavy = [], trvale = [], dluhopisy = [] }, id, cfg = {}) {
+  const config = {};
+  if (cfg.ucet_vyplaty === id) config.ucet_vyplaty = '';
+  if (cfg.ucet_sporici === id) config.ucet_sporici = '';
+  return {
+    pohyby: pohyby.filter((p) => p.id && p.ucet_id === id).map((p) => p.id),
+    bezUctu: cfg.ucet_vyplaty === id ? pohyby.filter((p) => p.id && !p.ucet_id).map((p) => p.id) : [],
+    stavy: stavy.filter((s) => s.id && s.ucet_id === id).map((s) => s.id),
+    trvale: trvale.filter((t) => t.id && (t.ucet_id === id || t.na_ucet_id === id)).map((t) => t.id),
+    dluhopisy: dluhopisy.filter((d) => d.ucet_id === id).length,
+    config
+  };
+}

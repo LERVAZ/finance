@@ -241,6 +241,32 @@ export class SheetsUloziste {
     this.radky[tab] = this.radky[tab].map((r) => (r && r > radek ? r - 1 : r));
   }
 
+  /** Smaže víc řádků jedním požadavkem. Čísla řádků se zjistí čerstvě ze sloupce id; mažou se odspodu. */
+  async smazVice(tab, ids) {
+    const chci = new Set(ids.map(String));
+    if (!chci.size) return 0;
+    const hl = this.hlavicky[tab];
+    const ci = hl ? hl.indexOf('id') : -1;
+    if (ci < 0) throw new Error('List „' + tab + '“ nemá sloupec id.');
+    const col = pismeno(ci);
+    const j = await volej(this.token, SHEETS + '/' + this.id + '/values/' + encodeURIComponent(q(tab) + '!' + col + ':' + col) + '?valueRenderOption=UNFORMATTED_VALUE');
+    const v = j.values || [];
+    const radky = [], videno = new Set();
+    for (let r = 1; r < v.length; r++) {
+      const id = v[r] && v[r][0] !== undefined ? String(v[r][0]) : '';
+      if (!chci.has(id)) continue;
+      if (videno.has(id)) throw new Error('V listu „' + tab + '“ je víc řádků se stejným id (' + id + '). Oprav to v tabulce, nic se nesmazalo.');
+      videno.add(id); radky.push(r + 1);
+    }
+    if (radky.length) {
+      radky.sort((a, b) => b - a);
+      await volej(this.token, SHEETS + '/' + this.id + ':batchUpdate', { method: 'POST', body: { requests: radky.map((r) => ({ deleteDimension: {
+        range: { sheetId: this.sheetIds[tab], dimension: 'ROWS', startIndex: r - 1, endIndex: r } } })) } });
+    }
+    await this.nacti();
+    return radky.length;
+  }
+
   async nastav(klic, hodnota) { return this.nastavVice({ [klic]: hodnota }); }
 
   /** Zapíše hodnoty do listu _config (existující klíč přepíše, nový přidá). */

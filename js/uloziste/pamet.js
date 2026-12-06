@@ -35,6 +35,12 @@ export class PametUloziste {
     if (i < 0) throw new Error('Záznam už neexistuje.');
     this.data[tab].splice(i, 1);
   }
+  async smazVice(tab, ids) {
+    const chci = new Set(ids.map(String));
+    const pred = (this.data[tab] || []).length;
+    this.data[tab] = (this.data[tab] || []).filter((x) => !chci.has(String(x.id)));
+    return pred - this.data[tab].length;
+  }
   async nastav(klic, hodnota) { this.config[klic] = hodnota; }
   async nastavVice(obj) { Object.assign(this.config, obj); }
   odkaz() { return null; }
