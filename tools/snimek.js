@@ -8,6 +8,14 @@ import { tmpdir } from 'node:os';
 
 const [, , EXE, URL0, VYSTUP, JEN] = process.argv;
 const PORT = 9333;
+// smyšlený export ČSOB pro snímky importu (vloží se do pole souboru)
+const NAHRAJ_CSV = `(()=>{const N=String.fromCharCode(10);const r=(d,c,z,jm,op,tp,zp,kat,id)=>['111/0300',d,c,'CZK',z,'','',jm,'','','','',op,tp,'',zp,kat,'','','','','','',id].join(';');
+const t=['Pohyby na účtu 111/0300','','číslo účtu;datum zaúčtování;částka;měna;zůstatek;číslo protiúčtu;kód banky protiúčtu;jméno protistrany;adresa protistrany;konstantní symbol;variabilní symbol;specifický symbol;označení operace;název trvalého příkazu;vlastní poznámka;zpráva;kategorie;původní transakce;kurz;E2E identifikace;reference plátce;původní plátce;konečný příjemce;ID transakce',
+r('05.12.2026','-250,50','4749,50','','Transakce platební kartou','','Místo: PEKAŘSTVÍ','Potraviny','a7'),r('03.12.2026','-1200,00','5000,00','','Transakce platební kartou','','Místo: ČERPACÍ STANICE','Tankování','a6'),
+r('01.12.2026','-800,00','6200,00','','Trvalý příkaz elektronicky 48','Obědy','','Odchozí nezatříděná','a5'),r('28.11.2026','-1500,00','7000,00','','Transakce platební kartou','','Místo: SUPERMARKET','Potraviny','a4'),
+r('16.11.2026','-12500,00','8500,00','Pronajímatel','Odchozí úhrada','','','Odchozí nezatříděná','a3'),r('15.11.2026','-399,00','21000,00','OPERÁTOR','Inkaso','','INKASO','TV, internet, telefon','a2'),
+r('15.11.2026','21399,00','21399,00','ZAMĚSTNAVATEL','Příchozí úhrada','','','Příjem','a1')].join(N);
+const i=document.getElementById('ibSoubor');const dt=new DataTransfer();dt.items.add(new File([t],'export_ukazka.csv',{type:'text/csv'}));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));})()`;
 const SCENARE = [
   { jmeno: 'navod-uvod', url: '/', w: 390, h: 760 },
   { jmeno: 'navod-moduly', url: '/?ukazka#prehled', w: 390, h: 760, kroky: ["FINANCE.rezim='pruvodce'; FINANCE.pruvodceDalsi('moduly'); FINANCE.render()", "document.querySelectorAll('.alert').forEach(e=>e.remove()); document.getElementById('hSub').textContent=''"] },
@@ -46,6 +54,9 @@ const SCENARE = [
   { jmeno: 'rozbor-mobil', url: '/?ukazka#utraty', w: 390, h: 3400, cekej: 2500, kroky: ["document.querySelectorAll('[data-akce=\"utraty.rozborKat\"]')[1].click()"] },
   { jmeno: 'rozbor-desktop', url: '/?ukazka#utraty', w: 1280, h: 1800, cekej: 2500, kroky: ["var s=document.getElementById('rzV'); s.value='vlastni'; s.dispatchEvent(new Event('change',{bubbles:true}))"] },
   { jmeno: 'kategorie-mobil', url: '/?ukazka#nastaveni', w: 390, h: 2600, kroky: ["document.querySelectorAll('#content > *:not(form[data-akce=\"nastaveni.katPridat\"])').forEach((e)=>e.remove())"] },
+  { jmeno: 'import-vyber-mobil', url: '/?ukazka#zapis', w: 390, h: 900, kroky: ["document.querySelector('[data-akce=\"app.zapisSub\"][data-hodnota=\"import\"]').click()"] },
+  { jmeno: 'import-nahled-mobil', url: '/?ukazka#zapis', w: 390, h: 2400, cekej: 1500, kroky: ["document.querySelector('[data-akce=\"app.zapisSub\"][data-hodnota=\"import\"]').click()", NAHRAJ_CSV] },
+  { jmeno: 'import-nahled-desktop', url: '/?ukazka#zapis', w: 1280, h: 1700, cekej: 1500, kroky: ["document.querySelector('[data-akce=\"app.zapisSub\"][data-hodnota=\"import\"]').click()", NAHRAJ_CSV] },
   { jmeno: 'dl-grafy-desktop', url: '/?ukazka#plany', w: 1280, h: 1500, cekej: 2500, kroky: ["document.querySelector('[data-akce=\"plany.sub\"][data-hodnota=\"grafy\"]').click()"] },
   { jmeno: 'dl-kolace-mobil-kompakt', url: '/?ukazka#plany', w: 390, h: 1100, cekej: 2000, kroky: ["document.querySelector('[data-akce=\"plany.sub\"][data-hodnota=\"kolace\"]').click()", "document.querySelector('[data-akce=\"rozl.upravit\"]').click()", "document.querySelector('[data-akce=\"rozl.styl\"][data-hodnota=\"kompaktni\"]').click()", "document.querySelector('[data-akce=\"rozl.ulozit\"]').click()", "document.querySelector('[data-akce=\"rozl.otevrit\"]').click()"] },
   { jmeno: 'zahlavi-odhlasit', url: '/?ukazka#prehled', w: 1280, h: 300, kroky: ["document.getElementById('btnOdhlasit').hidden = false"] },

@@ -7,6 +7,7 @@ import { sloupce, cv, kolac } from '../grafy.js';
 import { rozsahUtrat, utratyZaRozsah, VOLBY_ROZSAHU } from '../vypocty/rozbor.js';
 import { vykresliDlazdice } from '../rozlozeni.js';
 import { pridejMesice, pridejDny } from '../vypocty/datumy.js';
+import { zapisImportu, importAkce } from './import-banky.js';
 
 const predchoziKlic = (klic) => pridejMesice(klic + '-01', -1).slice(0, 7);
 
@@ -253,7 +254,7 @@ export default {
   tabulky: ['pohyby'],
   zalozka: { id: 'utraty', nazev: 'Útraty', titulek: 'Útraty za měsíc', ikona: 'utraty', poradi: 30, render: zalozka,
     potrebujeGraf: () => typeof document !== 'undefined' && !!document.getElementById('utrKolac'), poRenderu: kresliRozbor },
-  zapis: [{ id: 'platba', nazev: 'Platby', poradi: 10, render: zapisPlatby }],
+  zapis: [{ id: 'platba', nazev: 'Platby', poradi: 10, render: zapisPlatby }, { id: 'import', nazev: 'Import z banky', poradi: 15, render: zapisImportu }],
   karty,
   grafy: (ctx) => {
     if (!ctx.data('pohyby').length) return [];
@@ -266,5 +267,5 @@ export default {
         sloupce(C, el, klice.map((k) => MESICE[Number(k.slice(5)) - 1].slice(0, 3) + ' ' + k.slice(2, 4)), rady, { skladany: true });
       } }];
   },
-  akce
+  akce: { ...akce, ...importAkce }
 };

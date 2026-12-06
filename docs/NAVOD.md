@@ -124,7 +124,21 @@ Tvoje data zůstávají v tabulce na tvém Disku. Na novém telefonu se jen znov
 
 ## 6. Napojení banky
 
-Aplikace se k bance nepřipojuje. Bezplatné automatické stahování plateb české banky soukromým osobám neumožňují, proto se platby a zůstatky zapisují ručně (Zápis → Platby a Zápis → Stavy).
+Aplikace se k bance nepřipojuje. Bezplatné automatické stahování plateb české banky soukromým osobám neumožňují, proto se platby a zůstatky zapisují ručně (Zápis → Platby a Zápis → Stavy), nebo je nahraješ z exportu banky.
+
+### Import z banky (soubor CSV)
+
+Zatím umí **ČSOB**. Soubor si stáhneš na počítači: přihlas se do internetového bankovnictví ČSOB, otevři pohyby na účtu, vyber období a klikni na **Export → CSV**. V mobilní aplikaci banky tahle volba není.
+
+1. V aplikaci otevři **Zápis → Import z banky** a vyber stažený soubor. Soubor se přečte jen v tvém zařízení a nikam se neposílá.
+2. Ukáže se **náhled**. Nic se zatím neukládá.
+3. V poli **Účet v aplikaci** vyber, kam platby patří, nebo **+ Založit nový účet** (banka se předvyplní). Aplikace si zapamatuje číslo účtu a příště účet vybere sama.
+4. Projdi platby. U výdajů můžeš změnit kategorii (kategorie banky se převedou na tvoje). Předem **odškrtnuté** jsou platby, které už v aplikaci máš (dřív naimportované nebo ručně zapsané se stejným dnem a částkou), trvalé platby, které aplikace počítá sama, a převody mezi tvými účty. Důvod je napsaný u každé.
+5. **Návrh trvalých plateb:** trvalé příkazy, inkasa a platby, které se opakují každý měsíc, můžeš zaškrtnout a uloží se jako trvalé platby. Jejich jednotlivé platby se pak nezapíšou, aby se nepočítaly dvakrát.
+6. Nech zaškrtnuté **Uložit zůstatek z banky** – zůstatek účtu pak sedí přesně s bankou a dál se od něj počítá.
+7. Klikni na **Uložit** a potvrď.
+
+Stejný soubor (nebo překrývající se období) můžeš nahrát znovu – co už je uložené, se znovu nezapíše.
 
 Banky a produkty si můžeš rychle založit z jejich názvů v **Nastavení → Kde máš peníze?**.
 

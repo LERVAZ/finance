@@ -1,10 +1,10 @@
 /* Service worker: aplikace se otevře i bez signálu. Data z tabulky se nikdy neukládají do mezipaměti.
    Název mezipaměti nastavuje tools/vydat.js podle verze. */
-const CACHE = 'finance2-1.5.1';
+const CACHE = 'finance2-1.6.0';
 const SOUBORY = ['./', 'index.html', 'css/base.css', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/verze.js', 'js/napoveda.js', 'docs/NAVOD.md', 'js/auth.js', 'js/config.js', 'js/html.js', 'js/texty.js', 'js/schema.js', 'js/ukazka.js', 'js/pruvodce.js', 'js/nastaveni.js',
   'js/editor.js', 'js/zalozky.js', 'js/grafy.js', 'js/kontrola.js', 'js/doplnky.js', 'js/kontext.js', 'js/rozlozeni.js', 'js/banky.js', 'js/vypocty/katalog.js', 'data/katalog.json',
-  'js/vypocty/datumy.js', 'js/vypocty/obdobi.js', 'js/vypocty/utraty.js', 'js/vypocty/ucty.js', 'js/vypocty/hypoteka.js', 'js/vypocty/investice.js', 'js/vypocty/produkty.js', 'js/vypocty/platby.js', 'js/vypocty/zustatky.js', 'js/vypocty/rozbor.js',
+  'js/vypocty/datumy.js', 'js/vypocty/obdobi.js', 'js/vypocty/utraty.js', 'js/vypocty/ucty.js', 'js/vypocty/hypoteka.js', 'js/vypocty/investice.js', 'js/vypocty/produkty.js', 'js/vypocty/platby.js', 'js/vypocty/zustatky.js', 'js/vypocty/rozbor.js', 'js/vypocty/import-banky.js', 'js/moduly/import-banky.js',
   'js/uloziste/prevod.js', 'js/uloziste/pamet.js', 'js/uloziste/sheets.js',
   'js/moduly/registr.js', 'js/moduly/ucty.js', 'js/moduly/utraty.js', 'js/moduly/trvale.js', 'js/moduly/rocni.js', 'js/moduly/zdroje.js',
   'js/moduly/investice.js', 'js/moduly/dluhopis.js', 'js/moduly/hypoteka.js', 'js/moduly/stavebko.js', 'js/moduly/pojisteni.js',

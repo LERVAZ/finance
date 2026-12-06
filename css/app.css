@@ -243,3 +243,17 @@ textarea.struktura { width: 100%; font: 12px/1.4 'IBM Plex Mono', monospace; bac
 .rozbor-radek .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rozbor-radek .p { text-align: right; font-size: 12px; }
 .rozbor-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 16px 0 4px; font-size: 16px; }
+
+/* import z banky */
+.ib-seznam { max-height: none; }
+.ib-radek { display: grid; grid-template-columns: 32px 52px minmax(0, 1fr) auto; grid-template-areas: "ch d n a" ". . v v"; gap: 2px 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.ib-radek.off { opacity: .5; }
+.ib-radek .ib-ch { grid-area: ch; display: flex; align-items: center; justify-content: center; min-height: 40px; }
+.ib-radek .ib-ch input { width: 22px; height: 22px; accent-color: var(--accent); }
+.ib-radek .d { grid-area: d; color: var(--muted); font-size: 13px; }
+.ib-radek .n { grid-area: n; overflow-wrap: anywhere; }
+.ib-radek .a { grid-area: a; text-align: right; white-space: nowrap; font-family: 'IBM Plex Mono', monospace; }
+.ib-radek .ib-volby { grid-area: v; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ib-radek .ib-volby select { min-height: 36px; padding: 4px 8px; font-size: 13px; max-width: 100%; }
+.ib-radek.off .ib-volby { display: none; }
+@media (min-width: 900px) { .ib-radek { grid-template-columns: 32px 60px minmax(0, 1fr) 230px 110px; grid-template-areas: "ch d n v a"; } }

@@ -1,5 +1,9 @@
 # Co je nového
 
+## 1.6.0 – 6. 12. 2026
+- Import z banky: v Zápisu nahraješ export pohybů z ČSOB (CSV) a po náhledu se uloží platby i zůstatek
+- Import pozná duplicity, trvalé platby a převody mezi účty a umí založit nový účet a navrhnout trvalé platby
+
 ## 1.5.1 – 2. 12. 2026
 - Karta Výplata počítá podle tebe: „po všech trvalých platbách“ = výplata − trvalé, „zbývá z výplaty teď“ = výplata − všechny trvalé − ostatní platby
 - „Na spořicí přibylo od výplaty“ se už nezmění, když přepíšeš zůstatek účtu
