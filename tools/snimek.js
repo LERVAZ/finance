@@ -55,6 +55,7 @@ const SCENARE = [
   { jmeno: 'rozbor-desktop', url: '/?ukazka#utraty', w: 1280, h: 1800, cekej: 2500, kroky: ["var s=document.getElementById('rzV'); s.value='vlastni'; s.dispatchEvent(new Event('change',{bubbles:true}))"] },
   { jmeno: 'kategorie-mobil', url: '/?ukazka#nastaveni', w: 390, h: 2600, kroky: ["document.querySelectorAll('#content > *:not(form[data-akce=\"nastaveni.katPridat\"])').forEach((e)=>e.remove())"] },
   { jmeno: 'utr-detail-prijmy-mobil', url: '/?ukazka#utraty', w: 390, h: 1600, kroky: ["document.querySelector('[data-akce=\"utraty.detail\"][data-hodnota=\"vyplata\"]').click()"] },
+  { jmeno: 'utr-rozpis-prehled-mobil', url: '/?ukazka#prehled', w: 390, h: 1500, kroky: ["document.querySelector('[data-akce=\"utraty.rozpis\"][data-hodnota=\"P\"]').click()"] },
   { jmeno: 'utr-detail-dalsi-mobil', url: '/?ukazka#utraty', w: 390, h: 1400, kroky: ["document.querySelector('[data-akce=\"utraty.detail\"][data-hodnota=\"prijmy\"]').click()"] },
   { jmeno: 'utr-trvaly-prijem-mobil', url: '/?ukazka#zapis', w: 390, h: 1100, kroky: ["document.querySelector('[data-akce=\"app.zapisSub\"][data-hodnota=\"trvale\"]').click()", "document.querySelector('[data-akce=\"trvale.upravit\"][data-id=\"t8\"]').click()"] },
   { jmeno: 'utr-detail-vydaje-mobil', url: '/?ukazka#utraty', w: 390, h: 1600, kroky: ["document.querySelector('[data-akce=\"utraty.detail\"][data-hodnota=\"vydaje\"]').click()"] },

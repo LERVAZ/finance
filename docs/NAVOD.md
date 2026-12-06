@@ -46,15 +46,17 @@ Aplikace založí na tvém Disku tabulku **Finance – data**.
 
 Na **Přehledu** je karta **Výplata** se dvěma čísly:
 
-- **Minulé období** – kolik ti zbylo z minulé výplaty (nebo kolik jsi utratil navíc).
-- **Zbývá z výplaty teď** – výplata minus všechny trvalé platby období (i ty, které teprve odejdou) minus všechny ostatní platby. Když je v mínusu, musel jsi sáhnout do rezervy na spořicím účtu.
+- **Minulé období** – kolik ti zbylo z minulé výplaty (nebo kolik jsi utratil navíc). Když za minulé období nemáš zapsané žádné platby, je tam jen „nejsou data“.
+- **Zbývá z výplaty teď** – všechny příjmy (výplata i další příjmy) minus všechny trvalé platby období (i ty, které teprve odejdou) minus všechny ostatní platby. Když je v mínusu, musel jsi sáhnout do rezervy na spořicím účtu.
+
+Klepnutím na kterékoli z obou čísel se ukáže **rozpis**: výplata, další příjmy, trvalé platby, ostatní výdaje a výsledek. Tlačítko **Otevřít období v Útratách** ukáže všechny platby toho období.
 
 Pod tím jsou dva řádky:
 
 - **po všech trvalých platbách** – výplata minus všechny trvalé platby období, nic dalšího. Změní se jen, když změníš trvalé platby.
-- **na spořicí přibylo od výplaty** – převody na spořicí minus platby ze spořicího a dorovnání běžného účtu. Když máš běžný účet většinou na nule, je to „zbývá z výplaty“ plus trvalé platby, které ještě neodešly (ty peníze zatím leží na spořicím). Číslo se nemění, když přepíšeš zůstatek účtu ve Stavech.
+- **na spořicí přibylo od výplaty** – převody na spořicí minus platby ze spořicího a dorovnání běžného účtu. Když máš běžný účet většinou na nule, je to „zbývá z výplaty“ plus trvalé platby, které ještě neodešly (ty peníze zatím leží na spořicím). Číslo se nemění, když přepíšeš zůstatek účtu ve Stavech. Když je číslo záporné, ukáže se jako **ze spořicího ubylo**. Bez nastaveného spořicího účtu se řádek neukazuje.
 
-Dál tu najdeš čisté jmění, spořicí účty, nejbližší platby a další karty podle zapnutých modulů.
+Dál tu najdeš čisté jmění, dlaždici **Účty** (běžné i spořicí účty dohromady), nejbližší platby a další karty podle zapnutých modulů.
 
 ![Přehled](obrazky/navod-prehled.png)
 

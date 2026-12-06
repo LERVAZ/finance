@@ -77,15 +77,19 @@ function karty(ctx) {
   const bezne = p.filter((u) => u.typ !== 'sporici');
   const out = [];
   const suma = (a) => a.reduce((s, u) => s + (u.zustatek || 0), 0);
-  if (sporici.length) out.push({ id: 'sporici', nazev: 'Spořicí účty', barva: 'blue', poradi: 30,
-    souhrn: { hodnota: kc(suma(sporici)), pod: sporici.length + (sporici.length === 1 ? ' účet' : sporici.length < 5 ? ' účty' : ' účtů') },
-    html: karta('blue', 'Spořicí účty', sporici.map((u) =>
+  // jedna dlaždice pro běžné i spořicí účty (id 'sporici' kvůli uloženému rozložení dlaždic)
+  const pocet = (n) => n + (n === 1 ? ' účet' : n < 5 ? ' účty' : ' účtů');
+  const obe = sporici.length && bezne.length;
+  const hlava = (nazev, a) => (obe ? html`<h3 class="ucetHlava"><span>${nazev}</span><span class="num">${kc(suma(a))}</span></h3>` : '');
+  const radkyBezne = bezne.map((u) => radek(u.nazev, u.banka, kc(u.zustatek), u.zmena ? sk(u.zmena) + ' tento měsíc' : '', trida(u.zmena)));
+  const radkySporici = sporici.map((u) =>
     radek(u.nazev, u.banka + (u.urok_pa ? ' · úrok ' + pct(u.urok_pa / 100, 1) : '') + (u.urok_pa && u.zustatek ? ' · ke konci měsíce ' + kc(u.odhadKonecMesice) : ''), kc(u.zustatek),
-      u.urok_pa && u.zustatek ? '+' + kc(u.vynosMesicne) + ' úrok' : '', 'pos')), html`<span class="num">${kc(suma(sporici))}</span>`) });
-  if (bezne.length) out.push({ id: 'bezne', nazev: 'Běžné účty', barva: 'teal', poradi: 35,
-    souhrn: { hodnota: kc(suma(bezne)), pod: bezne.length + (bezne.length === 1 ? ' účet' : bezne.length < 5 ? ' účty' : ' účtů') },
-    html: karta('teal', 'Běžné účty', bezne.map((u) =>
-    radek(u.nazev, u.banka, kc(u.zustatek), u.zmena ? sk(u.zmena) + ' tento měsíc' : '', trida(u.zmena))), html`<span class="num">${kc(suma(bezne))}</span>`) });
+      u.urok_pa && u.zustatek ? '+' + kc(u.vynosMesicne) + ' úrok' : '', 'pos'));
+  const nazev = obe ? 'Účty' : sporici.length ? 'Spořicí účty' : 'Běžné účty';
+  out.push({ id: 'sporici', nazev, barva: 'blue', poradi: 30,
+    souhrn: { hodnota: kc(suma(p)), pod: obe ? 'běžné ' + kc(suma(bezne)) + ' · spořicí ' + kc(suma(sporici)) : pocet(p.length) },
+    html: karta('blue', nazev, html`${bezne.length ? html`${hlava('Běžné', bezne)}${radkyBezne}` : ''}${sporici.length ? html`${hlava('Spořicí', sporici)}${radkySporici}` : ''}`,
+      html`<span class="num">${kc(suma(p))}</span>`) });
   return out;
 }
 

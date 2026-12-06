@@ -1,5 +1,11 @@
 # Co je nového
 
+## 1.8.0 – 6. 12. 2026
+- Předchozí období bez plateb ukáže jen „nejsou data“
+- Klepnutím na zbylo / zbývá z výplaty se ukáže rozpis a odkaz do Útrat
+- Řádek o spořicím jen s nastaveným spořicím účtem, záporné číslo jako „ze spořicího ubylo“
+- Přehled: běžné a spořicí účty v jedné dlaždici Účty
+
 ## 1.7.0 – 6. 12. 2026
 - Úprava a smazání platby kliknutím, změna kategorie i na novou (třeba Pes)
 - Útraty: klikací dlaždice Výplata, Další příjmy, Trvalé platby a Ostatní výdaje otevřou seznam plateb

@@ -26,16 +26,50 @@ const zaObdobi = (C) => (C.aktualni ? 'od výplaty' : 'za období');
  */
 function dveCisla(ctx, P, C, nadpisMinule = 'Minulé období') {
   const minule = P.zbyva >= 0 ? 'zbylo' : 'utraceno navíc';
+  const pBezDat = !P.pohyby.length;
+  const otevreny = ctx.ui.rozpis || '';
   return html`<div class="dve-cisla">
-    <div class="dc"><span class="l">${nadpisMinule} · ${minule}</span>
+    ${pBezDat ? html`<div class="dc"><span class="l">${nadpisMinule}</span>
+      <span class="v muted">nejsou data</span>
+      <span class="p">${P.hranice.popisek}</span>
+      <span class="p">Za toto období nejsou zapsané žádné platby.</span></div>`
+    : html`<button type="button" class="dc dc-klik ${otevreny === 'P' ? 'on' : ''}" data-akce="utraty.rozpis" data-hodnota="P" aria-expanded="${String(otevreny === 'P')}"><span class="l">${nadpisMinule} · ${minule} ›</span>
       <span class="v num ${trida(P.zbyva)}">${sk(P.zbyva)}</span>
       <span class="p">${P.hranice.popisek}${P.odhad ? ' · výplata odhadem' : ''}</span>
-      <span class="p">na spořicí přibylo za období <b class="num ${trida(P.naSporiciZObdobi)}">${sk(P.naSporiciZObdobi)}</b></span></div>
-    <div class="dc hl"><span class="l">${popisZbyva(C)}</span>
+      ${radekSporiciho(ctx, P, 'za období')}</button>`}
+    <button type="button" class="dc dc-klik hl ${otevreny === 'C' ? 'on' : ''}" data-akce="utraty.rozpis" data-hodnota="C" aria-expanded="${String(otevreny === 'C')}"><span class="l">${popisZbyva(C)} ›</span>
       <span class="v num ${trida(C.zbyva)}">${sk(C.zbyva)}${C.odhad ? html` <span class="small muted">odhad</span>` : ''}</span>
       <span class="p">${C.hranice.popisek}</span>
       ${ctx.zapnuto('trvale') && C.trvale.length ? html`<span class="p">po všech trvalých platbách <b class="num ${trida(C.zbyvaPoVsech)}">${sk(C.zbyvaPoVsech)}</b>${C.trvCeka > 0 ? html` <span class="muted">(z toho ještě čeká −${kc(C.trvCeka)})</span>` : ''}</span>` : ''}
-      <span class="p">na spořicí přibylo ${zaObdobi(C)} <b class="num ${trida(C.naSporiciZObdobi)}">${sk(C.naSporiciZObdobi)}</b></span></div>
+      ${radekSporiciho(ctx, C, zaObdobi(C))}</button>
+  </div>
+  ${otevreny === 'P' && !pBezDat ? rozpisObdobi(ctx, P, nadpisMinule) : otevreny === 'C' ? rozpisObdobi(ctx, C, popisZbyva(C)) : ''}`;
+}
+
+/** „na spořicí přibylo“ / „ze spořicího ubylo“ – jen když je nastavený spořicí účet. */
+function radekSporiciho(ctx, X, kdy) {
+  if (!ctx.cfg.ucet_sporici) return '';
+  const n = Math.round(X.naSporiciZObdobi);
+  return n >= 0
+    ? html`<span class="p">na spořicí přibylo ${kdy} <b class="num ${trida(n)}">${sk(n)}</b></span>`
+    : html`<span class="p">ze spořicího ubylo ${kdy} <b class="num neg">${kc(-n)}</b></span>`;
+}
+
+/** Rozpis, jak vzniklo „zbylo / zbývá“: příjmy − trvalé − ostatní výdaje. */
+function rozpisObdobi(ctx, X, nadpis) {
+  const r = (popis, castka, znak, pozn) => html`<div class="mrow"><span class="n">${popis}${pozn ? html`<span class="note">${pozn}</span>` : ''}</span>
+    <span class="a ${castka ? (znak === '+' ? 'pos' : 'neg') : ''}">${castka ? znak : ''}${kc(castka)}</span></div>`;
+  return html`<div class="rozpis-obdobi">
+    <div class="chead"><h3>${nadpis} · ${X.hranice.popisek}</h3><button type="button" class="linkbtn" data-akce="utraty.rozpis" data-hodnota="">zavřít</button></div>
+    <div class="mlist">
+      ${r('Výplata', X.vyplataSoucet, '+', X.odhad ? 'odhad – výplata zatím není zapsaná' : '')}
+      ${X.jinePrijmy ? r('Další příjmy', X.jinePrijmy, '+', X.prijmyKategorie.map((k) => k.nazev).join(', ')) : ''}
+      ${ctx.zapnuto('trvale') ? r('Trvalé platby', X.trvSoucet, '−', X.trvCeka > 0 ? 'z toho ještě čeká ' + kc(X.trvCeka) : '') : ''}
+      ${r('Ostatní výdaje', X.vydaje, '−', '')}
+      <div class="mrow soucet"><span class="n"><b>= ${X.zbyva >= 0 ? (X.aktualni ? 'zbývá' : 'zbylo') : 'utraceno navíc'}</b></span><span class="a num ${trida(X.zbyva)}"><b>${sk(X.zbyva)}</b></span></div>
+    </div>
+    ${ctx.ui.tab === 'utraty' && X.hranice.klic === (ctx.ui.obdobi || ctx.aktualniKlic) ? ''
+    : html`<div class="formbar"><span class="spacer"></span><button type="button" class="btn2 slim" data-akce="utraty.otevritObdobi" data-hodnota="${X.hranice.klic}">Otevřít období v Útratách</button></div>`}
   </div>`;
 }
 
@@ -106,8 +140,8 @@ function zalozka(ctx) {
     ${NAZVY_DETAILU[ctx.ui.utrDetail] && (ctx.ui.utrDetail !== 'prijmy' || C.jinePrijmy) && (ctx.ui.utrDetail !== 'trvale' || ctx.zapnuto('trvale')) ? html`<div class="utr-detail">
       <h3>${NAZVY_DETAILU[ctx.ui.utrDetail]} <button type="button" class="linkbtn small" data-akce="utraty.detail" data-hodnota="${ctx.ui.utrDetail}">zavřít</button></h3>
       ${detailDlazdice(ctx, C, ctx.ui.utrDetail)}<div class="note">Klepnutím na platbu ji upravíš.</div></div>` : ''}
-    <div class="small muted">Na spořicí převedeno ${kc(C.naSporici)}, zpět ze spořicího ${kc(C.zeSporiciho + C.dorovnano)}${C.dorovnano ? ' (z toho dorovnání běžného účtu ' + kc(C.dorovnano) + ')' : ''}. Převody se jako útrata nepočítají.
-      ${Math.round(C.naBeznem) > 0 ? html` Na běžném účtu ${C.uzavrene ? 'z období zůstalo' : 'teď zůstává'} ${kc(C.naBeznem)} (nepřevedeno na spořicí).` : ''}
+    <div class="small muted">${ctx.cfg.ucet_sporici ? html`Na spořicí převedeno ${kc(C.naSporici)}, zpět ze spořicího ${kc(C.zeSporiciho + C.dorovnano)}${C.dorovnano ? ' (z toho dorovnání běžného účtu ' + kc(C.dorovnano) + ')' : ''}. Převody se jako útrata nepočítají.
+      ${Math.round(C.naBeznem) > 0 ? html` Na běžném účtu ${C.uzavrene ? 'z období zůstalo' : 'teď zůstává'} ${kc(C.naBeznem)} (nepřevedeno na spořicí).` : ''}` : ''}
       ${C.odhad ? html` · <button type="button" class="linkbtn" data-akce="utraty.zapsatVyplatu">zapsat skutečnou výplatu</button>` : ''}</div>`) });
   if (ctx.zapnuto('trvale')) {
     const odeslo = C.trvale.filter((x) => x.odeslo).length;
@@ -299,6 +333,12 @@ const akce = {
     return false;
   },
   'utraty.detail': (ctx, el) => { ctx.ui.utrDetail = ctx.ui.utrDetail === el.dataset.hodnota ? '' : el.dataset.hodnota; },
+  'utraty.rozpis': (ctx, el) => { const h = el.dataset.hodnota || ''; ctx.ui.rozpis = ctx.ui.rozpis === h ? '' : h; },
+  'utraty.otevritObdobi': (ctx, el) => {
+    ctx.ui.rozpis = '';
+    ctx.prejdi('utraty');
+    ctx.ui.obdobi = el.dataset.hodnota;
+  },
   'utraty.upravit': (ctx, el) => {
     const zpet = ctx.ui.tab;
     ctx.ui.predvyplnit = null;
