@@ -71,6 +71,11 @@ export const TYPY_TRVALYCH = ['Výdaj', 'Investice', 'Převod', 'Příjem'];
 export const KATEGORIE_VYCHOZI = ['Bydlení', 'Jídlo', 'Restaurace a kavárny', 'Domácnost', 'Drogerie a kosmetika', 'Auto (tankování, servis)', 'Doprava',
   'Telefon a internet', 'Předplatné', 'Děti', 'Zdraví', 'Oblečení', 'Sport a koníčky', 'Zábava', 'Dovolená', 'Dárky', 'Zvířata', 'Vzdělání',
   'Poplatky', 'Pojištění', 'Investice', 'Ostatní'];
+/** Kategorie příjmů. „Výplata“ určuje začátek období od výplaty do výplaty. */
+export const VYPLATA = 'Výplata';
+export const KATEGORIE_PRIJMU_VYCHOZI = [VYPLATA, 'Přivýdělek', 'Dávky a příspěvky', 'Dar', 'Prodej', 'Vrácené peníze', 'Ostatní příjmy'];
+/** Volba v poli Kategorie pro založení nové kategorie přímo při zápisu / úpravě platby. */
+export const NOVA_KATEGORIE = '__nova__';
 
 /** Přidá kategorii do seznamu (před „Ostatní“, pokud tam je). Vyhodí chybu, když je prázdná nebo už existuje. */
 export function pridejKategorii(seznam, nazev) {
@@ -78,7 +83,7 @@ export function pridejKategorii(seznam, nazev) {
   if (!n) throw new Error('Napiš název kategorie.');
   if (n.length > 40) throw new Error('Název kategorie je moc dlouhý (nejvýš 40 znaků).');
   if (seznam.some((k) => k.toLocaleLowerCase('cs') === n.toLocaleLowerCase('cs'))) throw new Error('Kategorie „' + n + '“ už v seznamu je.');
-  const i = seznam.indexOf('Ostatní');
+  const i = seznam.findIndex((k) => k === 'Ostatní' || k === 'Ostatní příjmy');
   return i < 0 ? [...seznam, n] : [...seznam.slice(0, i), n, ...seznam.slice(i)];
 }
 

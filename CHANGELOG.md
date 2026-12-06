@@ -1,5 +1,12 @@
 # Co je nového
 
+## 1.7.0 – 6. 12. 2026
+- Úprava a smazání platby kliknutím, změna kategorie i na novou (třeba Pes)
+- Útraty: klikací dlaždice Výplata, Další příjmy, Trvalé platby a Ostatní výdaje otevřou seznam plateb
+- Výplata zvlášť a pod ní další příjmy podle druhu (dar, prodej, přivýdělek…)
+- Trvalé příjmy s druhem příjmu se počítají do dalších příjmů, stejný příjem se nezapočítá dvakrát
+- Import z banky: u příjmů volba Výplata nebo jiný příjem
+
 ## 1.6.1 – 6. 12. 2026
 - Účet jde smazat i s daty (Účty → účet → Smazat i s daty): platby, stavy a trvalé platby, předtím záloha tabulky – import pak jde udělat načisto
 

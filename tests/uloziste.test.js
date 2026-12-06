@@ -59,7 +59,8 @@ test('ukázková data dávají smysluplný měsíc', () => {
   const d = ukazkovaData(dnes);
   const klic = klicObdobi(dnes, d.config.vyplata_den);
   const s = souhrnObdobi({ klic, vyplataDen: 15, dnes, trvale: d.data.trvale_platby, pohyby: d.data.pohyby, ucetVyplaty: 'a1', vyplataOcekavana: 38500 });
-  assert.equal(s.prijmy, 38500);
+  assert.equal(s.prijmy, 38500 + 1000); // výplata + trvalý příjem „Od babičky“
+  assert.equal(s.vyplataSoucet, 38500);
   assert.ok(s.vydaje > 0);
   assert.ok(s.trvSoucet > 0);
 });

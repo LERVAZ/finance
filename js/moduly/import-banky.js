@@ -29,7 +29,7 @@ function vychoziUcet(ctx, exp) {
 function prepocitej(ctx) {
   const s = ctx.ui.ib;
   s.navrh = navrhImportu({ exp: s.exp, ucetId: s.ucet === NOVY ? '' : s.ucet, pohyby: ctx.data('pohyby'),
-    trvale: ctx.zapnuto('trvale') ? ctx.data('trvale_platby') : [], ucty: uctyAplikace(ctx), cfg: ctx.cfg, kategorie: ctx.kategorie() });
+    trvale: ctx.zapnuto('trvale') ? ctx.data('trvale_platby') : [], ucty: uctyAplikace(ctx), cfg: ctx.cfg, kategorie: ctx.kategorie(), kategoriePrijmu: ctx.kategoriePrijmu() });
 }
 
 function pocty(s) {
@@ -47,6 +47,9 @@ function vyberSouboru() {
     <div class="note">Zatím umím <b>ČSOB</b>: na počítači internetové bankovnictví → pohyby na účtu → vyber období → Export → CSV.</div></section>`;
 }
 
+const volbyPrijmu = (ctx, k) => { const l = ctx.kategoriePrijmu(); return k && !l.includes(k) ? [...l, k] : l; };
+const normPopis = (t) => String(t || '').trim().toLocaleLowerCase('cs');
+
 function radekNahledu(ctx, s, p, zTrvalych) {
   const sporici = ctx.cfg.ucet_sporici && s.ucet && s.ucet !== NOVY && s.ucet === ctx.cfg.ucet_vyplaty;
   const typy = p.prichozi ? [] : ['Výdaj', ...(sporici || p.typ === 'Na spořicí' ? ['Na spořicí'] : [])];
@@ -58,7 +61,7 @@ function radekNahledu(ctx, s, p, zTrvalych) {
     <span class="a ${p.prichozi ? 'pos' : 'neg'}">${p.prichozi ? '+' : '−'}${kc(p.castka)}</span>
     <span class="ib-volby">
       ${typy.length > 1 ? html`<select data-zmena="ib.typ" data-i="${p.i}" aria-label="Typ">${typy.map((t) => html`<option ${t === p.typ ? 'selected' : ''}>${t}</option>`)}</select>` : ''}
-      ${p.prichozi ? html`<span class="muted small">příjem</span>` : html`<select data-zmena="ib.kat" data-i="${p.i}" aria-label="Kategorie" ${p.typ === 'Na spořicí' ? 'disabled' : ''}>${ctx.kategorie().map((k) => html`<option ${k === p.kategorie ? 'selected' : ''}>${k}</option>`)}</select>`}
+      ${p.prichozi ? html`<select class="ib-prijem" data-zmena="ib.kat" data-i="${p.i}" aria-label="Druh příjmu">${volbyPrijmu(ctx, p.kategorie).map((k) => html`<option ${k === p.kategorie ? 'selected' : ''}>${k}</option>`)}</select>` : html`<select data-zmena="ib.kat" data-i="${p.i}" aria-label="Kategorie" ${p.typ === 'Na spořicí' ? 'disabled' : ''}>${ctx.kategorie().map((k) => html`<option ${k === p.kategorie ? 'selected' : ''}>${k}</option>`)}</select>`}
     </span></div>`;
 }
 
@@ -89,7 +92,7 @@ function nahled(ctx) {
       ${navrh.navrhyTrvalych.map((t, j) => html`<label class="check"><input type="checkbox" data-zmena="ib.trvala" data-j="${j}" ${t.vybrano ? 'checked' : ''}>
         ${t.nazev} · ${kc(t.castka)} · každého ${t.den}.${t.kategorie ? ' · ' + t.kategorie : ''}</label>`)}` : ''}
     <h3>Platby</h3>
-    <div class="muted small">Zaškrtnuté se zapíšou. ${odskrtnute ? 'Předem odškrtnuté jsou ty, které už v aplikaci máš nebo by se počítaly dvakrát (důvod je u nich). ' : ''}Typ a kategorii můžeš změnit.
+    <div class="muted small">Zaškrtnuté se zapíšou. ${odskrtnute ? 'Předem odškrtnuté jsou ty, které už v aplikaci máš nebo by se počítaly dvakrát (důvod je u nich). ' : ''}Typ a kategorii můžeš změnit. U příjmů vyber, jestli je to <b>Výplata</b> (od zaměstnavatele), nebo jiný příjem – stejný příjem v dalších měsících se přepne s ním.
       <button type="button" class="linkbtn" data-akce="ib.vse" data-hodnota="1">zaškrtnout vše</button> · <button type="button" class="linkbtn" data-akce="ib.vse" data-hodnota="">odškrtnout vše</button></div>
     <div class="mlist ib-seznam">${navrh.polozky.map((p) => radekNahledu(ctx, s, p, zTrvalych))}</div>
     <div class="formbar"><span class="muted small">Před uložením se ještě zeptám.</span><span class="spacer"></span>
@@ -127,7 +130,16 @@ export const importAkce = {
   'ib.novy': (ctx, el) => { const n = ctx.ui.ib.novy; n[el.name] = el.type === 'checkbox' ? el.checked : el.value; return false; },
   'ib.stav': (ctx, el) => { ctx.ui.ib.stav = el.checked; return false; },
   'ib.vyber': (ctx, el) => { const p = polozka(ctx, el); p.vybrano = el.checked; obnovRadek(ctx, p.i); return false; },
-  'ib.kat': (ctx, el) => { polozka(ctx, el).kategorie = el.value; return false; },
+  'ib.kat': (ctx, el) => {
+    const p = polozka(ctx, el);
+    p.kategorie = el.value;
+    if (!p.prichozi) return false;
+    // stejný příjem (stejný popis) v dalších měsících dostane stejný druh – typicky výplata od zaměstnavatele
+    const n = normPopis(p.popis);
+    const dalsi = n ? ctx.ui.ib.navrh.polozky.filter((x) => x !== p && x.prichozi && normPopis(x.popis) === n && x.kategorie !== p.kategorie) : [];
+    dalsi.forEach((x) => { x.kategorie = p.kategorie; });
+    return dalsi.length ? undefined : false;
+  },
   'ib.typ': (ctx, el) => {
     const p = polozka(ctx, el);
     p.typ = el.value;

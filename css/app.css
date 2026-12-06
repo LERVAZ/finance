@@ -9,7 +9,7 @@ a { color: var(--accent); }
 #navBottom { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
 #navBottom[hidden], #navTop[hidden] { display: none !important; }
 body.bez-nav main { padding-bottom: 48px; }
-button[hidden] { display: none !important; }
+button[hidden], .field[hidden] { display: none !important; }
 
 /* tlačítka a formuláře */
 button.btn2 { color: var(--ink); }
@@ -36,6 +36,13 @@ button.btn2 { color: var(--ink); }
 /* dlaždice: na mobilu dvě vedle sebe */
 .mtiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
 @media (max-width: 480px) { .mtile .v { font-size: 18px; } }
+/* klikací dlaždice v Útratách: otevřou seznam pod sebou */
+.mtile-klik { width: 100%; text-align: left; color: var(--ink); font-weight: 400; cursor: pointer; min-height: 48px; align-items: stretch; }
+.mtile-klik:hover { border-color: var(--accent); }
+.mtile-klik.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.mtile-klik .l::after { content: ' ›'; }
+.utr-detail { margin-top: 12px; }
+.utr-detail .chead { margin-bottom: 4px; }
 .alert { gap: 4px 12px; }
 
 /* seznamy */

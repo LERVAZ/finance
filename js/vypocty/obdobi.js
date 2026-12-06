@@ -18,6 +18,9 @@ export const OKNO_VYPLATY = 10;
 /** Je pohyb výplata? Příjem s „výplata / mzda / plat“, nebo příjem bez „BICZ / výnos / úrok“ s aspoň 60 % očekávané výplaty. */
 export function jeVyplata(p, ocekavana) {
   if (!p || p.typ !== 'Příjem' || !p.datum) return false;
+  // příjem s kategorií: rozhoduje kategorie (Výplata ano, jiná kategorie ne)
+  const kat = bezDiakritiky(p.kategorie).trim();
+  if (kat) return kat === 'vyplata';
   const t = bezDiakritiky(p.popis);
   if (SLOVA_VYPLATY.test(t)) return true;
   const o = Number(ocekavana) || 0;

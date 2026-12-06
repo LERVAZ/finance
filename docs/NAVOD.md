@@ -94,6 +94,18 @@ Záložka **Útraty** ukazuje období od výplaty do výplaty: příjmy, trvalé
 
 Když klepneš na kategorii v seznamu (nebo na výseč koláče), nebo ji vybereš v poli **Kategorie**, ukážou se pod koláčem všechny její platby v daném období – nejnovější nahoře. Tak dohledáš třeba všechna tankování za rok. Výběr zrušíš odkazem **zrušit výběr**.
 
+**Výplata a další příjmy:** výplata od zaměstnavatele je na kartě zvlášť a pod ní **Další příjmy** (dárky, prodej, přivýdělek…). Druh příjmu vybereš při zápisu v poli **Kategorie**. Pro „Zbývá z výplaty“ se počítají všechny příjmy dohromady minus všechny výdaje.
+
+**Pravidelný příjem** (třeba 1 000 Kč každý měsíc od někoho): v **Zápis → Trvalé platby** klikni na **+ Přidat**, jako **Typ** vyber **Příjem**, zvol **Druh příjmu** (nebo **+ Nová kategorie…**), den v měsíci a účet, kam chodí. V každém období se pak počítá do **Dalších příjmů** a u dlaždice uvidíš, jestli už **přišlo**, nebo **čeká**. Když ten samý příjem zapíšeš i ručně nebo přijde z importu banky (stejná částka, do 3 dnů), počítá se jen jednou.
+
+**Klikací dlaždice:** klepni na dlaždici **Výplata**, **Další příjmy**, **Trvalé platby** nebo **Ostatní výdaje** a pod dlaždicemi se ukáže seznam jen těchhle plateb (u příjmů i součty podle druhu). Seznam zavřeš odkazem **zavřít** nebo dalším klepnutím na dlaždici.
+
+### Úprava a smazání platby
+
+Klepni na kteroukoli zapsanou platbu (v Útratách nebo v Zápisu v posledních pohybech). Otevře se **Upravit platbu**, kde změníš kategorii, popis, částku, datum, typ i účet a klikneš na **Uložit změny**. Tlačítkem **Smazat** platbu odstraníš (aplikace se nejdřív zeptá).
+
+Chybí ti kategorie (třeba „Pes“)? V poli **Kategorie** vyber **+ Nová kategorie…**, napiš název a ulož. Kategorie se přidá do nabídky – u výdajů do kategorií výdajů, u příjmů do druhů příjmů.
+
 ### Vlastní kategorie
 
 Kategorie, které se nabízejí při zápisu platby, si upravíš v **Nastavení → Kategorie výdajů**: do pole **Nová kategorie** napiš název (třeba „Auto“) a klikni na **+ Přidat kategorii**. Křížkem u kategorie ji odebereš z nabídky – starší platby v ní zůstanou a v grafech se dál ukazují.
@@ -133,7 +145,7 @@ Zatím umí **ČSOB**. Soubor si stáhneš na počítači: přihlas se do intern
 1. V aplikaci otevři **Zápis → Import z banky** a vyber stažený soubor. Soubor se přečte jen v tvém zařízení a nikam se neposílá.
 2. Ukáže se **náhled**. Nic se zatím neukládá.
 3. V poli **Účet v aplikaci** vyber, kam platby patří, nebo **+ Založit nový účet** (banka se předvyplní). Aplikace si zapamatuje číslo účtu a příště účet vybere sama.
-4. Projdi platby. U výdajů můžeš změnit kategorii (kategorie banky se převedou na tvoje). Předem **odškrtnuté** jsou platby, které už v aplikaci máš (dřív naimportované nebo ručně zapsané se stejným dnem a částkou), trvalé platby, které aplikace počítá sama, a převody mezi tvými účty. Důvod je napsaný u každé.
+4. Projdi platby. U výdajů můžeš změnit kategorii (kategorie banky se převedou na tvoje). U **příjmů** vyber, jestli je to **Výplata** (od zaměstnavatele), nebo jiný příjem (dar, prodej…). Stačí to u jedné platby – stejný příjem z dalších měsíců se přepne s ní. Předem **odškrtnuté** jsou platby, které už v aplikaci máš (dřív naimportované nebo ručně zapsané se stejným dnem a částkou), trvalé platby, které aplikace počítá sama, a převody mezi tvými účty. Důvod je napsaný u každé.
 5. **Návrh trvalých plateb:** trvalé příkazy, inkasa a platby, které se opakují každý měsíc, můžeš zaškrtnout a uloží se jako trvalé platby. Jejich jednotlivé platby se pak nezapíšou, aby se nepočítaly dvakrát.
 6. Nech zaškrtnuté **Uložit zůstatek z banky** – zůstatek účtu pak sedí přesně s bankou a dál se od něj počítá.
 7. Klikni na **Uložit** a potvrď.

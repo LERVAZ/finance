@@ -3,6 +3,8 @@ import { html, karta } from '../html.js';
 import { kc, cislo, datumKratce, precti, TYPY_TRVALYCH } from '../texty.js';
 import { pridejMesice } from '../vypocty/datumy.js';
 import { nejblizsiPlatby, podleUctu } from '../vypocty/platby.js';
+import { volbyKategorii, kategorieZFormulare } from './utraty.js';
+import { NOVA_KATEGORIE } from '../texty.js';
 
 function nazevUctu(ctx, id) {
   const u = ctx.data('ucty').find((x) => x.id === id);
@@ -21,9 +23,11 @@ function form(ctx, t) {
       <div class="field"><label for="tN">Název</label><input id="tN" name="nazev" required value="${t.nazev}" placeholder="např. Nájem, Elektřina"></div>
       <div class="field"><label for="tA">Částka</label><input id="tA" name="castka" inputmode="decimal" required value="${cislo(t.castka)}"></div>
       <div class="field"><label for="tD">Den v měsíci</label><input id="tD" name="den" inputmode="numeric" value="${t.den ?? ''}" placeholder="prázdné = bez pevného dne"></div>
-      <div class="field"><label for="tT">Typ</label><select id="tT" name="typ">${TYPY_TRVALYCH.map((x) => html`<option ${x === t.typ ? 'selected' : ''}>${x}</option>`)}</select></div>
-      <div class="field"><label for="tK">Kategorie</label><select id="tK" name="kategorie">${ctx.kategorie().map((k) => html`<option ${k === t.kategorie ? 'selected' : ''}>${k}</option>`)}</select></div>
-      ${ucty.length ? html`<div class="field"><label for="tU">Z účtu</label><select id="tU" name="ucet_id">${volby(t.ucet_id, '—')}</select></div>
+      <div class="field"><label for="tT">Typ</label><select id="tT" name="typ" data-zmena="trvale.typ">${TYPY_TRVALYCH.map((x) => html`<option ${x === t.typ ? 'selected' : ''}>${x}</option>`)}</select></div>
+      <div class="field"><label for="tK">${t.typ === 'Příjem' ? 'Druh příjmu' : 'Kategorie'}</label><select id="tK" name="kategorie" data-zmena="trvale.kat"
+        data-vydaje="${JSON.stringify(ctx.kategorie())}" data-prijmy="${JSON.stringify(ctx.kategoriePrijmu())}">${volbyKategorii(t.typ === 'Příjem' ? ctx.kategoriePrijmu() : ctx.kategorie(), t.kategorie || (t.typ === 'Příjem' ? 'Ostatní příjmy' : ''))}</select></div>
+      <div class="field" id="tNovaPole" hidden><label for="tNova">Název nové kategorie</label><input id="tNova" name="nova_kategorie" maxlength="40" placeholder="např. Kapesné"></div>
+      ${ucty.length ? html`<div class="field"><label for="tU">${t.typ === 'Příjem' ? 'Na účet (kam příjem chodí)' : 'Z účtu'}</label><select id="tU" name="ucet_id">${volby(t.ucet_id, '—')}</select></div>
         <div class="field"><label for="tNa">Na účet (jen u převodu na vlastní účet)</label><select id="tNa" name="na_ucet_id">${volby(t.na_ucet_id, '—')}</select></div>` : ''}
       <div class="field"><label for="tP">Poznámka</label><input id="tP" name="poznamka" value="${t.poznamka || ''}"></div>
       <label class="check"><input type="checkbox" name="aktivni" ${t.aktivni !== false ? 'checked' : ''}> Platba je aktivní</label>
@@ -79,12 +83,31 @@ const akce = {
   'trvale.nova': (ctx) => { ctx.ui.trvaleForm = 'nova'; },
   'trvale.upravit': (ctx, el) => { ctx.ui.trvaleForm = el.dataset.id; },
   'trvale.zrusit': (ctx) => { ctx.ui.trvaleForm = ''; },
+  'trvale.typ': (ctx, el) => {
+    const k = el.form.querySelector('[name="kategorie"]');
+    if (!k) return false;
+    const prijem = el.value === 'Příjem';
+    const seznam = JSON.parse((prijem ? k.dataset.prijmy : k.dataset.vydaje) || '[]');
+    k.innerHTML = '';
+    [...seznam.map((x) => [x, x]), [NOVA_KATEGORIE, '+ Nová kategorie…']].forEach(([h, t]) => { const o = document.createElement('option'); o.value = h; o.textContent = t; k.appendChild(o); });
+    if (prijem && seznam.includes('Ostatní příjmy')) k.value = 'Ostatní příjmy';
+    const l = el.form.querySelector('label[for="tK"]'); if (l) l.textContent = prijem ? 'Druh příjmu' : 'Kategorie';
+    const n = el.form.querySelector('#tNovaPole'); if (n) n.hidden = true;
+    return false;
+  },
+  'trvale.kat': (ctx, el) => {
+    const n = el.form.querySelector('#tNovaPole');
+    if (n) { n.hidden = el.value !== NOVA_KATEGORIE; if (!n.hidden) n.querySelector('input').focus(); }
+    return false;
+  },
   'trvale.ulozit': async (ctx, el, f) => {
     const castka = precti(f.castka);
     if (castka === null || isNaN(castka)) throw new Error('Částka musí být číslo.');
     const den = f.den.trim() === '' ? null : Number(f.den);
     if (den !== null && !(den >= 1 && den <= 31 && Number.isInteger(den))) throw new Error('Den musí být číslo 1–31 nebo prázdné.');
-    const z = { nazev: f.nazev.trim(), castka: Math.abs(castka), den, typ: f.typ, kategorie: f.kategorie || '',
+    // příjem: druh příjmu; ostatní typy: kategorie výdajů (i u investic a převodů, jak bylo dosud)
+    const kategorie = await kategorieZFormulare(ctx, { ...f, typ: f.typ === 'Příjem' ? 'Příjem' : 'Výdaj' });
+    const z = { nazev: f.nazev.trim(), castka: Math.abs(castka), den, typ: f.typ, kategorie: kategorie || '',
       ucet_id: f.ucet_id || '', na_ucet_id: f.typ === 'Převod' ? (f.na_ucet_id || '') : '', aktivni: !!f.aktivni, poznamka: f.poznamka.trim() };
     if (f.id) await ctx.store.uprav('trvale_platby', f.id, z);
     else await ctx.store.pridej('trvale_platby', z);

@@ -1,5 +1,5 @@
 /* Kontext pro moduly: data, nastavení a sdílené výpočty. Používá ho aplikace i testy. */
-import { KATEGORIE_VYCHOZI } from './texty.js';
+import { KATEGORIE_VYCHOZI, KATEGORIE_PRIJMU_VYCHOZI } from './texty.js';
 import { klicObdobi, kalendarVyplat } from './vypocty/obdobi.js';
 import { souhrnObdobi } from './vypocty/utraty.js';
 import { prehledUctu } from './vypocty/ucty.js';
@@ -21,6 +21,7 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
     /** Výplatní den + data zapsaných výplat – období začíná dnem, kdy výplata skutečně přišla. */
     kalendar: () => cache.kal || (cache.kal = kalendarVyplat(Number(cfg.vyplata_den) || 1, ctx.data('pohyby'), cfg.vyplata_castka)),
     kategorie: () => (Array.isArray(cfg.kategorie) && cfg.kategorie.length ? cfg.kategorie : KATEGORIE_VYCHOZI),
+    kategoriePrijmu: () => (Array.isArray(cfg.kategorie_prijmu) && cfg.kategorie_prijmu.length ? cfg.kategorie_prijmu : KATEGORIE_PRIJMU_VYCHOZI),
     /** Zůstatky dopočítané od posledního zadaného stavu k datu (Map id → { zustatek, kotva, zmeny, dorovnano }). */
     zustatky: (kDatu = dnes) => cache['z' + kDatu] || (cache['z' + kDatu] = vypoctiZustatky({
       ucty: ctx.data('ucty').filter((u) => u.id), stavy: ctx.data('stavy'),

@@ -2,6 +2,20 @@
    Soubor se čte jen v prohlížeči, nikam se neposílá. Zatím formát ČSOB (internetové bankovnictví → Pohyby → Export CSV). */
 import { rozloz } from './datumy.js';
 import { jeVydaj } from './utraty.js';
+import { jeVyplata } from './obdobi.js';
+
+const VYPLATA = 'Výplata';
+/**
+ * Kategorie příchozí platby: stejný popis jako dřív zapsaný příjem s kategorií → stejná kategorie;
+ * jinak výplata (slova výplata/mzda/plat nebo aspoň 60 % očekávané výplaty); jinak „Ostatní příjmy“.
+ */
+export function kategoriePrijmu(r, pohyby = [], cfg = {}, seznam = []) {
+  const n = norm(r.popis);
+  const drive = n && pohyby.find((x) => x.typ === 'Příjem' && x.kategorie && norm(x.popis) === n);
+  if (drive) return drive.kategorie;
+  if (jeVyplata({ typ: 'Příjem', datum: r.datum || 'x', popis: [r.popis, r.protistrana].filter(Boolean).join(' '), castka: r.castka }, cfg.vyplata_castka)) return VYPLATA;
+  return seznam.includes('Ostatní příjmy') || !seznam.length ? 'Ostatní příjmy' : seznam[seznam.length - 1];
+}
 
 /** Rozdělí CSV na řádky a buňky (oddělovač ; nebo ,, uvozovky "…" se zdvojenými "" uvnitř). */
 export function rozdelCsv(text, oddelovac = ';') {
@@ -131,10 +145,10 @@ const blizkyDen = (a, b) => { const r = Math.abs(a - b); return Math.min(r, 31 -
 
 /**
  * Návrh importu: co se uloží a co je předem odškrtnuté a proč.
- * vstup: { exp (z prectiExportBanky), ucetId, pohyby, trvale, ucty, cfg, kategorie[] }
+ * vstup: { exp (z prectiExportBanky), ucetId, pohyby, trvale, ucty, cfg, kategorie[], kategoriePrijmu[] }
  * vrací { polozky: [{ i, datum, popis, castka (kladná), typ, kategorie, vybrano, duvod, txId, ... }], navrhyTrvalych: [...] }
  */
-export function navrhImportu({ exp, ucetId = '', pohyby = [], trvale = [], ucty = [], cfg = {}, kategorie = ['Ostatní'] }) {
+export function navrhImportu({ exp, ucetId = '', pohyby = [], trvale = [], ucty = [], cfg = {}, kategorie = ['Ostatní'], kategoriePrijmu: katPrijmu = [] }) {
   const tx = new Set(pohyby.map((p) => p.banka_tx_id).filter(Boolean));
   const pouzite = new Set();
   const vlastni = ucty.filter((u) => u.id && u.id !== ucetId && cisloZNapojeni(u));
@@ -143,7 +157,7 @@ export function navrhImportu({ exp, ucetId = '', pohyby = [], trvale = [], ucty 
     const prichozi = r.castka > 0;
     const c = Math.abs(r.castka);
     const p = { i, datum: r.datum, popis: r.popis, castka: c, prichozi, typ: prichozi ? 'Příjem' : 'Výdaj',
-      kategorie: prichozi ? '' : kategorieZBanky(r.kategorieBanky, kategorie), vybrano: true, duvod: '', txId: r.txId,
+      kategorie: prichozi ? kategoriePrijmu({ ...r, castka: c }, pohyby, cfg, katPrijmu) : kategorieZBanky(r.kategorieBanky, kategorie), vybrano: true, duvod: '', txId: r.txId,
       protistrana: r.protistrana, protiucet: r.protiucet, operace: r.operace, kategorieBanky: r.kategorieBanky, trvalyPrikaz: r.trvalyPrikaz, ucetCil: '' };
     if (r.txId && tx.has(r.txId)) return { ...p, vybrano: false, duvod: 'už naimportováno' };
     // ručně zapsaná stejná platba (stejný den ±1, stejná částka a směr)
@@ -198,7 +212,7 @@ export function navrhniTrvale(polozky, trv = []) {
 export function radkyKZapisu({ navrh, ucetId, stavZBanky, exp, cas }) {
   const zTrvalych = new Set(navrh.navrhyTrvalych.filter((t) => t.vybrano).flatMap((t) => t.polozky));
   const pohyby = navrh.polozky.filter((p) => p.vybrano && !zTrvalych.has(p.i)).map((p) => ({
-    datum: p.datum, popis: p.popis, castka: p.castka, typ: p.typ, kategorie: jeVydaj(p.typ) ? (p.kategorie || 'Ostatní') : '',
+    datum: p.datum, popis: p.popis, castka: p.castka, typ: p.typ, kategorie: jeVydaj(p.typ) ? (p.kategorie || 'Ostatní') : p.typ === 'Příjem' ? (p.kategorie || 'Ostatní příjmy') : '',
     ucet_id: p.typ === 'Na spořicí' ? (p.ucetCil || '') : ucetId, zdroj: 'banka', banka_tx_id: p.txId || '', zapsano: cas
   })).reverse();
   const trvale = navrh.navrhyTrvalych.filter((t) => t.vybrano).map((t) => ({

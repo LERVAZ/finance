@@ -29,7 +29,8 @@ export function ukazkovaData(dnes) {
     { id: 't4', den: 20, nazev: 'Investiční fond', castka: 2000, kategorie: 'Investice', ucet_id: 'a1', typ: 'Investice', aktivni: true },
     { id: 't5', den: 25, nazev: 'Pojištění domácnosti', castka: 320, kategorie: 'Pojištění', ucet_id: 'a1', typ: 'Výdaj', aktivni: true },
     { id: 't6', den: 1, nazev: 'Sport pro děti', castka: 600, kategorie: 'Děti', ucet_id: 'a1', typ: 'Výdaj', aktivni: true },
-    { id: 't7', den: 18, nazev: 'Elektřina a plyn (zálohy)', castka: 2700, kategorie: 'Bydlení', ucet_id: 'b1', typ: 'Výdaj', aktivni: true }
+    { id: 't7', den: 18, nazev: 'Elektřina a plyn (zálohy)', castka: 2700, kategorie: 'Bydlení', ucet_id: 'b1', typ: 'Výdaj', aktivni: true },
+    { id: 't8', den: 22, nazev: 'Od babičky', castka: 1000, kategorie: 'Dar', ucet_id: 'a1', typ: 'Příjem', aktivni: true }
   ];
 
   const klic = klicObdobi(dnes, VD);

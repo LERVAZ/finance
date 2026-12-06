@@ -86,7 +86,7 @@ function prejdi(tab, sub) {
   history.replaceState(null, '', location.pathname + location.search + '#' + tab);
   if (tab === 'zapis' && sub) app.ui.zapis = sub;
   if (tab === 'plany' && sub) app.ui.plany = sub;
-  app.ui.trvaleForm = ''; app.ui.editor = null; app.ui.kontrola = false; app.ui.import = false; app.ui.rozlUprava = ''; app.ui.rozlNavrh = null;
+  app.ui.trvaleForm = ''; app.ui.editor = null; app.ui.uprava = null; app.ui.kontrola = false; app.ui.import = false; app.ui.rozlUprava = ''; app.ui.rozlNavrh = null;
   window.scrollTo(0, 0);
 }
 
