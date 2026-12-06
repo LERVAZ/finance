@@ -2,7 +2,7 @@
    Soubor se čte jen v prohlížeči, nikam se neposílá. Zatím formát ČSOB (internetové bankovnictví → Pohyby → Export CSV). */
 import { rozloz } from './datumy.js';
 import { jeVydaj } from './utraty.js';
-import { jeVyplata } from './obdobi.js';
+import { jeVyplata, platiOd } from './obdobi.js';
 
 const VYPLATA = 'Výplata';
 /**
@@ -172,7 +172,7 @@ export function navrhImportu({ exp, ucetId = '', pohyby = [], trvale = [], ucty 
       return { ...p, vybrano: false, duvod: 'převod mezi tvými účty (' + vl.nazev + ')' };
     }
     // trvalá platba, kterou aplikace počítá sama
-    const t = trv.find((x) => Math.abs(Number(x.castka) || 0) === c && (x.typ === 'Příjem') === prichozi && blizkyDen(Number(x.den), denMesice(r.datum)));
+    const t = trv.find((x) => Math.abs(Number(x.castka) || 0) === c && (x.typ === 'Příjem') === prichozi && blizkyDen(Number(x.den), denMesice(r.datum)) && platiOd(x, r.datum));
     if (t) return { ...p, vybrano: false, duvod: 'trvalá platba „' + t.nazev + '“ (počítá se sama)' };
     return p;
   });
@@ -199,7 +199,7 @@ export function navrhniTrvale(polozky, trv = []) {
     if (!prikaz && mesice.size < 2) continue;
     const p = ps[0];
     if (trv.some((t) => Math.abs(Number(t.castka) || 0) === p.castka && blizkyDen(Number(t.den), denMesice(p.datum)))) continue;
-    out.push({ klic, nazev: p.trvalyPrikaz || p.protistrana || p.popis, castka: p.castka, den: denMesice(p.datum), kategorie: p.kategorie,
+    out.push({ klic, nazev: p.trvalyPrikaz || p.protistrana || p.popis, castka: p.castka, den: denMesice(p.datum), kategorie: p.kategorie, od: ps.map((x) => x.datum).sort()[0],
       polozky: ps.map((x) => x.i), vybrano: false });
   }
   return out;
@@ -216,7 +216,7 @@ export function radkyKZapisu({ navrh, ucetId, stavZBanky, exp, cas }) {
     ucet_id: p.typ === 'Na spořicí' ? (p.ucetCil || '') : ucetId, zdroj: 'banka', banka_tx_id: p.txId || '', zapsano: cas
   })).reverse();
   const trvale = navrh.navrhyTrvalych.filter((t) => t.vybrano).map((t) => ({
-    den: t.den, nazev: t.nazev, castka: t.castka, kategorie: t.kategorie || '', ucet_id: ucetId, na_ucet_id: '', typ: 'Výdaj', aktivni: true, poznamka: 'z importu banky'
+    den: t.den, nazev: t.nazev, castka: t.castka, kategorie: t.kategorie || '', ucet_id: ucetId, na_ucet_id: '', typ: 'Výdaj', aktivni: true, poznamka: 'z importu banky', od: t.od || ''
   }));
   const stav = stavZBanky && exp.zustatek !== null ? { datum: exp.zustatekDatum, ucet_id: ucetId, zustatek: exp.zustatek, zdroj: 'import banky' } : null;
   return { pohyby, trvale, stav };

@@ -29,7 +29,7 @@ function vychoziUcet(ctx, exp) {
 function prepocitej(ctx) {
   const s = ctx.ui.ib;
   s.navrh = navrhImportu({ exp: s.exp, ucetId: s.ucet === NOVY ? '' : s.ucet, pohyby: ctx.data('pohyby'),
-    trvale: ctx.zapnuto('trvale') ? ctx.data('trvale_platby') : [], ucty: uctyAplikace(ctx), cfg: ctx.cfg, kategorie: ctx.kategorie(), kategoriePrijmu: ctx.kategoriePrijmu() });
+    trvale: ctx.zapnuto('trvale') ? ctx.data('trvale_platby') : [], ucty: uctyAplikace(ctx), cfg: ctx.cfgVypocty(), kategorie: ctx.kategorie(), kategoriePrijmu: ctx.kategoriePrijmu() });
 }
 
 function pocty(s) {

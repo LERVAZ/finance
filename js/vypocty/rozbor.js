@@ -1,5 +1,5 @@
 /* Rozbor útrat za libovolné období: kolik šlo do které kategorie a které platby to byly. Čisté funkce bez DOM. */
-import { hraniceObdobi } from './obdobi.js';
+import { hraniceObdobi, platiOd } from './obdobi.js';
 import { pridejDny, pridejMesice } from './datumy.js';
 import { dnyMezi } from './zustatky.js';
 import { jeVydaj } from './utraty.js';
@@ -50,7 +50,7 @@ export function utratyZaRozsah({ pohyby = [], trvale = null, od, doDatum, dnes, 
   for (const t of trvale || []) {
     if (t.aktivni === false || t.typ === 'Příjem' || !(Number(t.den) >= 1)) continue;
     if (ucetVyplaty && t.ucet_id && t.ucet_id !== ucetVyplaty) continue;
-    dnyMezi(Number(t.den), pridejDny(od, -1), konecTrvalych)
+    dnyMezi(Number(t.den), pridejDny(od, -1), konecTrvalych).filter((d) => platiOd(t, d))
       .forEach((d) => trv.push({ datum: d, popis: t.nazev, castka: Math.abs(Number(t.castka) || 0), kategorie: TRVALE, trvala: true }));
   }
   const sum = new Map();

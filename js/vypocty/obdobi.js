@@ -27,6 +27,24 @@ export function jeVyplata(p, ocekavana) {
   return o > 0 && !SLOVA_JINE.test(t) && Math.abs(Number(p.castka) || 0) >= 0.6 * o;
 }
 
+/** Poslední zapsaná výplata do data (včetně): { datum, castka, den } nebo null. Podle ní se počítá očekávaná výplata a výplatní den. */
+export function posledniVyplata(pohyby = [], ocekavana = 0, doDatum = '9999') {
+  let p = null;
+  for (const x of pohyby || []) {
+    if (!x.datum || String(x.datum).slice(0, 10) > doDatum || !jeVyplata(x, ocekavana)) continue;
+    if (!p || String(x.datum) > String(p.datum)) p = x;
+  }
+  if (!p) return null;
+  const datum = String(p.datum).slice(0, 10);
+  return { datum, castka: Math.abs(Number(p.castka) || 0), den: Number(datum.slice(8, 10)) };
+}
+
+/** Platí trvalá platba k datu? Prázdné „od“ = platí vždycky (starší záznamy). */
+export function platiOd(t, datum) {
+  const od = String((t && t.od) || '').slice(0, 10);
+  return !od || !datum || String(datum).slice(0, 10) >= od;
+}
+
 /** Kalendář z pohybů: data zapsaných výplat (seřazená). */
 export function kalendarVyplat(vyplataDen, pohyby = [], ocekavana = 0) {
   if (vyplataDen && typeof vyplataDen === 'object') return vyplataDen;

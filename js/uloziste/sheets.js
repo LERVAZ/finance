@@ -170,7 +170,7 @@ export class SheetsUloziste {
       nove.forEach((t) => { this.hlavicky[t] = sloupce(t); this.data[t] = []; this.radky[t] = []; req.push(...formatySloupcu(t, this.sheetIds[t], sloupce(t))); zmeny.push('nový list „' + t + '“'); });
       await volej(this.token, SHEETS + '/' + this.id + ':batchUpdate', { method: 'POST', body: { requests: req } });
     }
-    const data = [];
+    const data = [], formaty = [];
     for (const t of tabulky) {
       const hl = this.hlavicky[t] || [];
       const chybi = sloupce(t).filter((s) => !hl.includes(s));
@@ -178,9 +178,12 @@ export class SheetsUloziste {
       const od = hl.length;
       data.push({ range: q(t) + '!' + pismeno(od) + '1', values: [chybi] });
       this.hlavicky[t] = hl.concat(chybi);
+      // formát nových sloupců (datum, částka) – jen u nich, starší sloupce se nemění
+      if (t in this.sheetIds) formaty.push(...formatySloupcu(t, this.sheetIds[t], this.hlavicky[t]).filter((r) => r.repeatCell.range.startRowIndex === 1 && r.repeatCell.range.startColumnIndex >= od));
       zmeny.push('list „' + t + '“: nové sloupce ' + chybi.join(', '));
     }
     if (data.length) await volej(this.token, SHEETS + '/' + this.id + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data } });
+    if (formaty.length) await volej(this.token, SHEETS + '/' + this.id + ':batchUpdate', { method: 'POST', body: { requests: formaty } });
     if ((Number(this.config.schema_version) || 0) < VERZE_SCHEMATU) { await this.nastav('schema_version', VERZE_SCHEMATU); }
     return zmeny;
   }

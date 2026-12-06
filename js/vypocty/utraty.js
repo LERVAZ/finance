@@ -1,5 +1,5 @@
 /* Měsíční přehled útrat. Čisté funkce bez DOM a bez tabulky. */
-import { hraniceObdobi, datumVObdobi, klicObdobi, kalendarVyplat, jeVyplata } from './obdobi.js';
+import { hraniceObdobi, datumVObdobi, klicObdobi, kalendarVyplat, jeVyplata, platiOd } from './obdobi.js';
 import { pridejDny } from './datumy.js';
 
 const soucet = (arr) => arr.reduce((s, x) => s + (Number(x.castka) || 0), 0);
@@ -26,6 +26,7 @@ export function trvaleVObdobi({ trvale, klic, vyplataDen, dnes, ucetVyplaty }) {
       const d = datumVObdobi(Number(x.den) || 0, klic, vyplataDen);
       return { ...x, datum: d, odeslo: d ? d <= dnes : klic < aktualni };
     })
+    .filter((x) => platiOd(x, x.datum || hraniceObdobi(klic, vyplataDen).konec))
     .sort((a, b) => (a.datum || '9') < (b.datum || '9') ? -1 : (a.datum || '9') > (b.datum || '9') ? 1 : 0);
 }
 
@@ -81,6 +82,7 @@ export function trvalePrijmyVObdobi({ trvale, klic, vyplataDen, dnes, ucetVyplat
       if (p) pouzite.add(p);
       return { ...t, castka: c, datum, prislo: datum ? datum <= dnes : false, zapsano: !!p, kategorie: t.kategorie || 'Ostatní příjmy' };
     })
+    .filter((t) => platiOd(t, t.datum || hraniceObdobi(klic, vyplataDen).konec))
     .sort((a, c) => (a.datum || '9') < (c.datum || '9') ? -1 : 1);
 }
 

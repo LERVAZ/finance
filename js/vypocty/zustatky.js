@@ -13,7 +13,7 @@
    Stejný den jako kotva: počítají se jen pohyby zapsané až po zadání stavu (sloupec zapsano).
    Trvalé platby a výnosy v den kotvy už v zadaném zůstatku jsou. */
 import { iso, rozloz, dniVMesici } from './datumy.js';
-import { jeVyplata } from './obdobi.js';
+import { jeVyplata, platiOd } from './obdobi.js';
 
 export const TYP_ZDROJ_KOTVY = (s) => s.zdroj !== 'pohyb';
 
@@ -118,7 +118,7 @@ export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [
     if (t.aktivni === false || !t.ucet_id || !(Number(t.den) >= 1)) continue;
     // výplata se počítá ze zapsaného příjmu (pohyby), ne z trvalé platby – jinak by byla dvakrát
     if (t.typ === 'Příjem' && jeVyplata({ typ: 'Příjem', datum: 'x', popis: t.nazev, castka: t.castka }, cfg.vyplata_castka)) continue;
-    dnyMezi(Number(t.den), od, dnes).forEach((d) => zmenyTrvale(t).forEach((z) => udalosti.push({ datum: d, ...z, popis: t.nazev, druh: 'trvala' })));
+    dnyMezi(Number(t.den), od, dnes).filter((d) => platiOd(t, d)).forEach((d) => zmenyTrvale(t).forEach((z) => udalosti.push({ datum: d, ...z, popis: t.nazev, druh: 'trvala' })));
   }
   vynosyDluhopisu({ dluhopisy, vynosy: dluhopisVynosy, trvale, od, doDatum: dnes })
     .forEach((v) => udalosti.push({ datum: v.datum, ucet_id: v.ucet_id, castka: v.castka, popis: v.popis, druh: 'vynos' }));

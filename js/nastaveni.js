@@ -1,7 +1,7 @@
 /* Nastavení: moduly, výplata, účty pro výplatu / spořicí, kategorie, vzhled, zámek, data, odhlášení. */
 import { html, karta, ikona, raw } from './html.js';
 import { nactiNavod } from './napoveda.js';
-import { cislo, precti, pridejKategorii } from './texty.js';
+import { cislo, kc, precti, pridejKategorii } from './texty.js';
 import { MODULY, tabulkyProModuly } from './moduly/registr.js';
 import { renderKontroly } from './kontrola.js';
 import { doplnky } from './doplnky.js';
@@ -16,6 +16,7 @@ export function renderNastaveni(ctx, app) {
     <div class="hbtns"><button type="button" class="btn2 slim" data-akce="nastaveni.napovedaZpet">← Zpět do nastavení</button></div>`;
   if (ctx.ui.import && doplnky.import) return doplnky.import.renderImport(app, 'nastaveni', ctx);
   const c = ctx.cfg;
+  const pv = ctx.posledniVyplata();
   const zapnute = ctx.moduly.map((m) => m.id);
   const ucty = ctx.zapnuto('ucty') ? ctx.data('ucty').filter((u) => u.aktivni !== false) : [];
   const volby = (vyb, filtr) => [html`<option value="">—</option>`, ...ucty.filter(filtr).map((u) => html`<option value="${u.id}" ${u.id === vyb ? 'selected' : ''}>${u.banka} – ${u.nazev}</option>`)];
@@ -33,8 +34,10 @@ export function renderNastaveni(ctx, app) {
   ${ctx.zapnuto('utraty') || ucty.length ? html`<form class="card" data-akce="nastaveni.zaklad" autocomplete="off">
     <h2>Výplata a účty</h2>
     <div class="form">
-      ${ctx.zapnuto('utraty') ? html`<div class="field"><label for="nDen">Den výplaty</label><input id="nDen" name="vyplata_den" inputmode="numeric" value="${c.vyplata_den || ''}"></div>
-      <div class="field"><label for="nVyp">Čistá výplata (odhad)</label><input id="nVyp" name="vyplata_castka" inputmode="decimal" value="${cislo(c.vyplata_castka)}"></div>` : ''}
+      ${ctx.zapnuto('utraty') ? html`<div class="field"><label for="nDen">Den výplaty</label><input id="nDen" name="vyplata_den" inputmode="numeric" value="${c.vyplata_den || ''}">
+        ${pv ? html`<span class="note">Teď se počítá podle poslední výplaty: <b>${pv.den}.</b> (přišla ${datum(pv.datum)})</span>` : html`<span class="note">Až zapíšeš první výplatu, bude se počítat podle ní.</span>`}</div>
+      <div class="field"><label for="nVyp">Čistá výplata (odhad)</label><input id="nVyp" name="vyplata_castka" inputmode="decimal" value="${cislo(c.vyplata_castka)}">
+        ${pv ? html`<span class="note">Teď se počítá podle poslední výplaty: <b>${kc(pv.castka)}</b>. Když přijde jiná, zapiš ji – nebo opravíš tu zapsanou klepnutím na ni.</span>` : html`<span class="note">Použije se, dokud nezapíšeš první výplatu.</span>`}</div>` : ''}
       ${ucty.length ? html`<div class="field"><label for="nUV">Účet, na který chodí výplata</label><select id="nUV" name="ucet_vyplaty">${volby(c.ucet_vyplaty, (u) => u.typ !== 'sporici')}</select></div>
       <div class="field"><label for="nUS">Hlavní spořicí účet (převody „na spořicí“ a dorovnání)</label><select id="nUS" name="ucet_sporici">${volby(c.ucet_sporici, (u) => u.typ === 'sporici')}</select></div>` : ''}
     </div>

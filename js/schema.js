@@ -1,8 +1,8 @@
 /* Datový model: listy v tabulce uživatele. První řádek = hlavička, žádné vzorce.
    Změny jen přidáváním (nové listy, nové sloupce na konec). Nic se nemaže ani nepřejmenovává. */
 
-export const VERZE_SCHEMATU = 4; // v2: pojisteni + vlozeno_zaklad, vlozeno_k_datu; v3: listy banky (zrušené v 1.3.1, v tabulce můžou zůstat prázdné);
-// v4: stavy.zapsano, pohyby.zapsano (čas zápisu – pořadí stavu a plateb ve stejný den)
+export const VERZE_SCHEMATU = 5; // v2: pojisteni + vlozeno_zaklad, vlozeno_k_datu; v3: listy banky (zrušené v 1.3.1, v tabulce můžou zůstat prázdné);
+// v4: stavy.zapsano, pohyby.zapsano (čas zápisu – pořadí stavu a plateb ve stejný den); v5: trvale_platby.od (platí od data)
 
 /* typy sloupců: text, cislo, castka, datum, bool, json */
 export const TABULKY = {
@@ -28,7 +28,7 @@ export const TABULKY = {
   trvale_platby: {
     popis: 'Trvalé platby. den = den v měsíci (prázdný = jednou měsíčně bez pevného dne).',
     sloupce: [['id', 'text'], ['den', 'cislo'], ['nazev', 'text'], ['castka', 'castka'], ['kategorie', 'text'], ['ucet_id', 'text'],
-      ['na_ucet_id', 'text'], ['typ', 'text'], ['aktivni', 'bool'], ['poznamka', 'text']]
+      ['na_ucet_id', 'text'], ['typ', 'text'], ['aktivni', 'bool'], ['poznamka', 'text'], ['od', 'datum']]
   },
   rocni_platby: {
     popis: 'Roční platby. mesic = 1–12 (prázdný = zatím neznámý), kazdych_let = 1 nebo 2…, zdroj = z čeho se platí.',

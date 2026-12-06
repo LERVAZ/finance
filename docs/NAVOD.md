@@ -84,6 +84,8 @@ Nahoře (na mobilu dole) klikni na **Zápis**. Vyber **Typ**, napiš **Za co**, 
 
 Pokud výplatu nezapíšeš, aplikace po výplatním dni počítá s očekávanou výplatou a označí ji jako **odhad**. (Do zůstatku účtu se odhad nepřičte – ten se změní, až výplatu zapíšeš.)
 
+**Očekávaná výplata a výplatní den se řídí poslední zapsanou výplatou** (platbou s kategorií Výplata – zapsanou ručně nebo z importu banky): odhad je její částka a výplatní den je den, kdy přišla. Hodnoty v **Nastavení → Výplata a účty** se použijí, jen dokud žádnou výplatu zapsanou nemáš; pod poli je napsané, z čeho se právě počítá. Když přijde výplata jiná, prostě ji zapiš – nebo tu zapsanou oprav klepnutím na ni.
+
 ![Zápis platby](obrazky/navod-zapis.png)
 
 ### Útraty
@@ -99,6 +101,8 @@ Když klepneš na kategorii v seznamu (nebo na výseč koláče), nebo ji vybere
 **Výplata a další příjmy:** výplata od zaměstnavatele je na kartě zvlášť a pod ní **Další příjmy** (dárky, prodej, přivýdělek…). Druh příjmu vybereš při zápisu v poli **Kategorie**. Pro „Zbývá z výplaty“ se počítají všechny příjmy dohromady minus všechny výdaje.
 
 **Pravidelný příjem** (třeba 1 000 Kč každý měsíc od někoho): v **Zápis → Trvalé platby** klikni na **+ Přidat**, jako **Typ** vyber **Příjem**, zvol **Druh příjmu** (nebo **+ Nová kategorie…**), den v měsíci a účet, kam chodí. V každém období se pak počítá do **Dalších příjmů** a u dlaždice uvidíš, jestli už **přišlo**, nebo **čeká**. Když ten samý příjem zapíšeš i ručně nebo přijde z importu banky (stejná částka, do 3 dnů), počítá se jen jednou.
+
+**Platí od:** každá trvalá platba (výdaj i příjem) má datum **Platí od**. Do období, zůstatků účtů a nejbližších plateb se počítá až od tohoto data, takže se neodečítá v měsících, kdy ještě nechodila. U nové trvalé platby je předvyplněný dnešek, u trvalé platby z importu banky datum první takové platby ve výpisu. Starší trvalé platby mají pole prázdné a počítají se ve všech obdobích – klepni na ně v **Zápis → Trvalé platby** a datum doplň.
 
 **Klikací dlaždice:** klepni na dlaždici **Výplata**, **Další příjmy**, **Trvalé platby** nebo **Ostatní výdaje** a pod dlaždicemi se ukáže seznam jen těchhle plateb (u příjmů i součty podle druhu). Seznam zavřeš odkazem **zavřít** nebo dalším klepnutím na dlaždici.
 

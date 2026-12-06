@@ -96,7 +96,7 @@ export function volbyKategorii(seznam, vybrana) {
 
 /** Detail dlaždice v Útratách: seznam příjmů / výdajů / trvalých plateb období. */
 function detailDlazdice(ctx, C, druh) {
-  const vypl = (p) => jeVyplata(p, ctx.cfg.vyplata_castka);
+  const vypl = (p) => jeVyplata(p, ctx.vyplataCastka());
   if (druh === 'trvale') return html`<div class="mlist">${C.trvale.map((x) => html`<button type="button" class="mrow rowbtn ${x.odeslo ? 'done' : ''}" data-akce="prejdi" data-tab="zapis" data-sub="trvale">
       <span class="d">${x.datum ? datumKratce(x.datum) : 'měs.'}</span><span class="n">${x.nazev} <span class="st ${x.odeslo ? 'st-ok' : 'st-blizi'}">${x.odeslo ? 'odešlo' : 'čeká'}</span></span>
       <span class="a">−${kc(x.castka)}</span></button>`)}</div>`;
@@ -233,7 +233,7 @@ function zapisPlatby(ctx) {
   const p = upr || ctx.ui.predvyplnit || {};
   const typ = p.typ || 'Výdaj';
   const katSeznam = kategorieProTyp(ctx, typ);
-  const katVybrana = p.kategorie || (typ === 'Příjem' && jeVyplata({ ...p, typ, datum: p.datum || ctx.dnes }, ctx.cfg.vyplata_castka) ? VYPLATA : '');
+  const katVybrana = p.kategorie || (typ === 'Příjem' && jeVyplata({ ...p, typ, datum: p.datum || ctx.dnes }, ctx.vyplataCastka()) ? VYPLATA : '');
   // vybraný účet: u úpravy ten z platby (i když je skrytý), jinak podle typu
   const ucetId = upr ? (p.ucet_id || '') : (p.ucet_id || ucetProTyp(ctx, typ).id);
   const uctyVolby = upr && p.ucet_id && !ucty.some((u) => u.id === p.ucet_id) ? [...ucty, ...ctx.data('ucty').filter((u) => u.id === p.ucet_id)] : ucty;
@@ -351,14 +351,14 @@ const akce = {
     // u aktuálního období dnešek (výplata právě přišla a začne nové období), u starších začátek období
     const datum = klic === ctx.aktualniKlic ? ctx.dnes : ctx.obdobi(klic).hranice.zacatek;
     ctx.prejdi('zapis', 'platba');
-    ctx.ui.predvyplnit = { typ: 'Příjem', popis: 'Výplata', kategorie: VYPLATA, castka: ctx.cfg.vyplata_castka || '', datum };
+    ctx.ui.predvyplnit = { typ: 'Příjem', popis: 'Výplata', kategorie: VYPLATA, castka: ctx.vyplataCastka() || '', datum };
   },
   'utraty.pridat': async (ctx, el, f) => {
     const z = await platbaZFormulare(ctx, f);
     await ctx.store.pridej('pohyby', { ...z, zdroj: 'ručně' });
     ctx.ui.predvyplnit = null;
     // kalendář znovu i s novým pohybem (zapsaná výplata posune začátek období)
-    ctx.ui.obdobi = klicObdobi(z.datum, kalendarVyplat(ctx.vyplataDen(), ctx.data('pohyby'), ctx.cfg.vyplata_castka));
+    ctx.ui.obdobi = klicObdobi(z.datum, kalendarVyplat(ctx.vyplataDen(), ctx.data('pohyby'), ctx.vyplataCastka()));
     ctx.zprava('Přidáno: ' + (z.popis || z.typ) + ' ' + kc(z.castka) + '.');
   },
   'utraty.ulozitUpravu': async (ctx, el, f) => {

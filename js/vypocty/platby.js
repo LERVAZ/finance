@@ -1,6 +1,6 @@
 /* Nejbližší platby: co přijde a odejde od zítřka do stejného dne příštího měsíce (včetně), podle účtů. */
 import { iso, rozloz, dniVMesici, pridejMesice } from './datumy.js';
-import { hraniceObdobi, klicObdobi } from './obdobi.js';
+import { hraniceObdobi, klicObdobi, platiOd } from './obdobi.js';
 
 /** Datum s daným dnem v měsíci v okně (od, do] – pro tento a příští měsíc. */
 function dnyVOkne(den, od, doDatum) {
@@ -23,7 +23,7 @@ export function nejblizsiPlatby({ dnes, vyplataDen, trvale = [], dluhopisy = [],
   const out = [];
   trvale.filter((t) => t.aktivni !== false && Number(t.den) >= 1).forEach((t) => {
     const smer = t.typ === 'Příjem' ? 'prijem' : t.typ === 'Převod' && t.na_ucet_id ? 'prevod' : 'vydaj';
-    dnyVOkne(Number(t.den), dnes, doDatum).forEach((d) => out.push({ d, nazev: t.nazev, castka: Number(t.castka) || 0, smer,
+    dnyVOkne(Number(t.den), dnes, doDatum).filter((d) => platiOd(t, d)).forEach((d) => out.push({ d, nazev: t.nazev, castka: Number(t.castka) || 0, smer,
       ucet_id: t.ucet_id || '', na_ucet_id: smer === 'prevod' ? t.na_ucet_id : '', zdroj: 'trvale' }));
   });
   dluhopisy.filter((x) => x.aktivni !== false && x.prvni_vynos && Number(x.vynos_mesicne)).forEach((x) => {

@@ -1,5 +1,9 @@
 # Co je nového
 
+## 1.9.0 – 6. 12. 2026
+- Trvalé platby mají datum „Platí od“ – před ním se do období ani zůstatků nepočítají
+- Očekávaná výplata a výplatní den podle poslední zapsané výplaty (Nastavení jen dokud žádná není)
+
 ## 1.8.0 – 6. 12. 2026
 - Předchozí období bez plateb ukáže jen „nejsou data“
 - Klepnutím na zbylo / zbývá z výplaty se ukáže rozpis a odkaz do Útrat

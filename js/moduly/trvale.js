@@ -1,6 +1,6 @@
 /* Modul Trvalé platby: den, částka, kategorie, z jakého účtu (a u převodu na jaký). */
 import { html, karta } from '../html.js';
-import { kc, cislo, datumKratce, precti, TYPY_TRVALYCH } from '../texty.js';
+import { kc, cislo, datum, datumKratce, precti, TYPY_TRVALYCH } from '../texty.js';
 import { pridejMesice } from '../vypocty/datumy.js';
 import { nejblizsiPlatby, podleUctu } from '../vypocty/platby.js';
 import { volbyKategorii, kategorieZFormulare } from './utraty.js';
@@ -13,7 +13,7 @@ function nazevUctu(ctx, id) {
 
 function form(ctx, t) {
   const nove = !t;
-  t = t || { den: '', nazev: '', castka: '', kategorie: '', ucet_id: ctx.cfg.ucet_vyplaty || '', na_ucet_id: '', typ: 'Výdaj', aktivni: true, poznamka: '' };
+  t = t || { den: '', nazev: '', castka: '', kategorie: '', ucet_id: ctx.cfg.ucet_vyplaty || '', na_ucet_id: '', typ: 'Výdaj', aktivni: true, poznamka: '', od: ctx.dnes };
   const ucty = ctx.zapnuto('ucty') ? ctx.data('ucty').filter((u) => u.aktivni !== false) : [];
   const volby = (vybrany, prazdne) => [html`<option value="">${prazdne}</option>`, ...ucty.map((u) => html`<option value="${u.id}" ${u.id === vybrany ? 'selected' : ''}>${u.banka} – ${u.nazev}</option>`)];
   return html`<form class="card c-amber" data-akce="trvale.ulozit" autocomplete="off">
@@ -29,6 +29,8 @@ function form(ctx, t) {
       <div class="field" id="tNovaPole" hidden><label for="tNova">Název nové kategorie</label><input id="tNova" name="nova_kategorie" maxlength="40" placeholder="např. Kapesné"></div>
       ${ucty.length ? html`<div class="field"><label for="tU">${t.typ === 'Příjem' ? 'Na účet (kam příjem chodí)' : 'Z účtu'}</label><select id="tU" name="ucet_id">${volby(t.ucet_id, '—')}</select></div>
         <div class="field"><label for="tNa">Na účet (jen u převodu na vlastní účet)</label><select id="tNa" name="na_ucet_id">${volby(t.na_ucet_id, '—')}</select></div>` : ''}
+      <div class="field"><label for="tOd">Platí od</label><input id="tOd" name="od" type="date" value="${String(t.od || '').slice(0, 10)}">
+        <span class="note">${t.od ? 'Do období a zůstatků před tímto datem se nepočítá.' : 'Prázdné = počítá se ve všech obdobích. Doplň datum, odkdy platba opravdu chodí.'}</span></div>
       <div class="field"><label for="tP">Poznámka</label><input id="tP" name="poznamka" value="${t.poznamka || ''}"></div>
       <label class="check"><input type="checkbox" name="aktivni" ${t.aktivni !== false ? 'checked' : ''}> Platba je aktivní</label>
     </div>
@@ -50,7 +52,7 @@ function zapis(ctx) {
       <button type="button" class="slim" data-akce="trvale.nova">+ Přidat</button></div>
     ${vse.length ? [...skupiny.entries()].map(([ucet, polozky]) => html`<h3>${ucet}</h3><div class="mlist">${polozky.map((x) => html`<button type="button" class="mrow rowbtn ${x.aktivni === false ? 'off' : ''}" data-akce="trvale.upravit" data-id="${x.id}">
         <span class="d">${x.den ? x.den + '.' : 'měs.'}</span>
-        <span class="n">${x.nazev}<span class="note">${x.typ}${x.kategorie ? ' · ' + x.kategorie : ''}${x.na_ucet_id ? ' → ' + nazevUctu(ctx, x.na_ucet_id) : ''}${x.aktivni === false ? ' · neaktivní' : ''}</span></span>
+        <span class="n">${x.nazev}<span class="note">${x.typ}${x.kategorie ? ' · ' + x.kategorie : ''}${x.na_ucet_id ? ' → ' + nazevUctu(ctx, x.na_ucet_id) : ''}${x.aktivni === false ? ' · neaktivní' : ''}${x.od ? ' · od ' + datum(String(x.od).slice(0, 10)) : ''}</span></span>
         <span class="a ${x.typ === 'Příjem' ? 'pos' : ''}">${x.typ === 'Příjem' ? '+' : '−'}${kc(x.castka)}</span></button>`)}</div>`)
       : html`<p class="muted">Zatím žádné. Přidej nájem, energie, telefon, pojistky…</p>`}
     <div class="note">Klepnutím na platbu ji upravíš.</div></section>`;
@@ -60,7 +62,7 @@ function karty(ctx) {
   // nejbližší platby: měsíc dopředu, rozdělené podle účtů (převod je u obou účtů)
   const polozky = nejblizsiPlatby({ dnes: ctx.dnes, vyplataDen: ctx.kalendar(), trvale: ctx.data('trvale_platby'),
     dluhopisy: ctx.zapnuto('dluhopis') ? ctx.data('dluhopisy') : [], dluhopisVynosy: ctx.data('dluhopis_vynosy'),
-    vyplata: { castka: ctx.cfg.vyplata_castka, ucet_id: ctx.cfg.ucet_vyplaty || '' } });
+    vyplata: { castka: ctx.vyplataCastka(), ucet_id: ctx.cfg.ucet_vyplaty || '' } });
   if (!polozky.length) return [];
   const skupiny = podleUctu(polozky, ctx.cfg.ucet_vyplaty || '');
   const jedna = skupiny.length === 1;
@@ -108,7 +110,8 @@ const akce = {
     // příjem: druh příjmu; ostatní typy: kategorie výdajů (i u investic a převodů, jak bylo dosud)
     const kategorie = await kategorieZFormulare(ctx, { ...f, typ: f.typ === 'Příjem' ? 'Příjem' : 'Výdaj' });
     const z = { nazev: f.nazev.trim(), castka: Math.abs(castka), den, typ: f.typ, kategorie: kategorie || '',
-      ucet_id: f.ucet_id || '', na_ucet_id: f.typ === 'Převod' ? (f.na_ucet_id || '') : '', aktivni: !!f.aktivni, poznamka: f.poznamka.trim() };
+      ucet_id: f.ucet_id || '', na_ucet_id: f.typ === 'Převod' ? (f.na_ucet_id || '') : '', aktivni: !!f.aktivni, poznamka: f.poznamka.trim(), od: String(f.od || '').trim() };
+    if (z.od && !/^\d{4}-\d{2}-\d{2}$/.test(z.od)) throw new Error('Datum „Platí od“ zadej celé (den, měsíc, rok), nebo ho nech prázdné.');
     if (f.id) await ctx.store.uprav('trvale_platby', f.id, z);
     else await ctx.store.pridej('trvale_platby', z);
     ctx.ui.trvaleForm = '';
