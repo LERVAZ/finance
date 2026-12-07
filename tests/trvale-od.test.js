@@ -81,8 +81,11 @@ test('očekávaná výplata a výplatní den podle poslední zapsané výplaty, 
   const s = new PametUloziste({ config: { moduly: ['utraty'], vyplata_den: 15, vyplata_castka: 28000 }, data: { pohyby: pohyby.slice(0, 3) } });
   const ctx = vytvorKontext({ store: s, dnes: '2026-12-06' });
   assert.equal(ctx.vyplataCastka(), 32500);
-  assert.equal(ctx.vyplataDen(), 13);
-  // odhad v novém období (výplata 13. 12. ještě nepřišla) se počítá z poslední výplaty
+  // den výplaty: nejzazší den z Nastavení má přednost; bez něj den poslední výplaty
+  assert.equal(ctx.vyplataDen(), 15);
+  const bezDne = new PametUloziste({ config: { moduly: ['utraty'], vyplata_castka: 28000 }, data: { pohyby: pohyby.slice(0, 3) } });
+  assert.equal(vytvorKontext({ store: bezDne, dnes: '2026-12-06' }).vyplataDen(), 13);
+  // odhad v novém období (výplata 15. 12. ještě nepřišla) se počítá z poslední výplaty
   const dalsi = ctx.obdobi('2026-12');
   assert.equal(dalsi.odhad, true);
   assert.equal(dalsi.vyplataSoucet, 32500);

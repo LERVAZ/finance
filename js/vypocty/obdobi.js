@@ -14,24 +14,49 @@ const bezDiakritiky = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\
 const SLOVA_VYPLATY = /vyplat|mzd|(^|[^a-z])plat([^a-z]|$)/;
 const SLOVA_JINE = /bicz|vynos|urok/;
 export const OKNO_VYPLATY = 10;
+/** Výplata zapsaná nejvýš tolik dní PŘED nastaveným (nejzazším) dnem výplaty ještě začne nové období. */
+export const OKNO_VYPLATY_PRED = 15;
 
-/** Je pohyb výplata? Příjem s „výplata / mzda / plat“, nebo příjem bez „BICZ / výnos / úrok“ s aspoň 60 % očekávané výplaty. */
+/** Kategorie další výplaty (druhá práce): „Výplata – název“. */
+export const kategorieDalsiVyplaty = (nazev) => 'Výplata – ' + String(nazev || '').trim();
+const KAT_VYPLATY = /^vyplata(\s|$)/;
+
+/**
+ * Je pohyb výplata (hlavní i další, např. z druhé práce)? Příjem s kategorií „Výplata…“;
+ * bez kategorie příjem s „výplata / mzda / plat“, nebo bez „BICZ / výnos / úrok“ s aspoň 60 % očekávané výplaty.
+ */
 export function jeVyplata(p, ocekavana) {
   if (!p || p.typ !== 'Příjem' || !p.datum) return false;
-  // příjem s kategorií: rozhoduje kategorie (Výplata ano, jiná kategorie ne)
+  const kat = bezDiakritiky(p.kategorie).trim();
+  if (kat) return KAT_VYPLATY.test(kat);
+  return podobaVyplate(p, ocekavana);
+}
+
+/** Je pohyb hlavní výplata? (Kategorie přesně „Výplata“, nebo bez kategorie podle slov a částky.) Podle ní se dělí období. */
+export function jeHlavniVyplata(p, ocekavana) {
+  if (!p || p.typ !== 'Příjem' || !p.datum) return false;
   const kat = bezDiakritiky(p.kategorie).trim();
   if (kat) return kat === 'vyplata';
+  return podobaVyplate(p, ocekavana);
+}
+
+function podobaVyplate(p, ocekavana) {
   const t = bezDiakritiky(p.popis);
   if (SLOVA_VYPLATY.test(t)) return true;
   const o = Number(ocekavana) || 0;
   return o > 0 && !SLOVA_JINE.test(t) && Math.abs(Number(p.castka) || 0) >= 0.6 * o;
 }
 
-/** Poslední zapsaná výplata do data (včetně): { datum, castka, den } nebo null. Podle ní se počítá očekávaná výplata a výplatní den. */
-export function posledniVyplata(pohyby = [], ocekavana = 0, doDatum = '9999') {
+/**
+ * Poslední zapsaná hlavní výplata do data (včetně): { datum, castka, den } nebo null.
+ * kategorie: místo hlavní výplaty poslední platba s touto kategorií (další výplata).
+ */
+export function posledniVyplata(pohyby = [], ocekavana = 0, doDatum = '9999', kategorie = '') {
+  const k = bezDiakritiky(kategorie).trim();
   let p = null;
   for (const x of pohyby || []) {
-    if (!x.datum || String(x.datum).slice(0, 10) > doDatum || !jeVyplata(x, ocekavana)) continue;
+    if (!x.datum || String(x.datum).slice(0, 10) > doDatum) continue;
+    if (k ? !(x.typ === 'Příjem' && bezDiakritiky(x.kategorie).trim() === k) : !jeHlavniVyplata(x, ocekavana)) continue;
     if (!p || String(x.datum) > String(p.datum)) p = x;
   }
   if (!p) return null;
@@ -48,17 +73,17 @@ export function platiOd(t, datum) {
 /** Kalendář z pohybů: data zapsaných výplat (seřazená). */
 export function kalendarVyplat(vyplataDen, pohyby = [], ocekavana = 0) {
   if (vyplataDen && typeof vyplataDen === 'object') return vyplataDen;
-  const vyplaty = [...new Set((pohyby || []).filter((p) => jeVyplata(p, ocekavana)).map((p) => String(p.datum).slice(0, 10)))].sort();
+  const vyplaty = [...new Set((pohyby || []).filter((p) => jeHlavniVyplata(p, ocekavana)).map((p) => String(p.datum).slice(0, 10)))].sort();
   return { den: Number(vyplataDen) || 1, vyplaty };
 }
 const kal = (v) => (v && typeof v === 'object' ? v : { den: Number(v) || 1, vyplaty: [] });
 
-/** Den, kdy období (klíč yyyy-mm) začíná: nejdřívější zapsaná výplata ±10 dní kolem výplatního dne, jinak výplatní den. */
+/** Den, kdy období (klíč yyyy-mm) začíná: nejdřívější zapsaná hlavní výplata od 15 dní před do 10 dní po výplatním dni, jinak výplatní den. */
 export function zacatekObdobi(klic, vyplataDen) {
   const k = kal(vyplataDen);
   const [y, m] = rozloz(klic);
   const plan = iso(y, m, denVyplaty(y, m, k.den));
-  const od = pridejDny(plan, -OKNO_VYPLATY), po = pridejDny(plan, OKNO_VYPLATY);
+  const od = pridejDny(plan, -OKNO_VYPLATY_PRED), po = pridejDny(plan, OKNO_VYPLATY);
   const v = k.vyplaty.find((d) => d >= od && d <= po);
   return v || plan;
 }

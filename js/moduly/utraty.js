@@ -38,7 +38,7 @@ function dveCisla(ctx, P, C, nadpisMinule = 'Minulé období') {
       <span class="p">${P.hranice.popisek}${P.odhad ? ' · výplata odhadem' : ''}</span>
       ${radekSporiciho(ctx, P, 'za období')}</button>`}
     <button type="button" class="dc dc-klik hl ${otevreny === 'C' ? 'on' : ''}" data-akce="utraty.rozpis" data-hodnota="C" aria-expanded="${String(otevreny === 'C')}"><span class="l">${popisZbyva(C)} ›</span>
-      <span class="v num ${trida(C.zbyva)}">${sk(C.zbyva)}${C.odhad ? html` <span class="small muted">odhad</span>` : ''}</span>
+      <span class="v num ${trida(C.zbyva)}">${sk(C.zbyva)}${C.odhadVyplat ? html` <span class="small muted">odhad</span>` : ''}</span>
       <span class="p">${C.hranice.popisek}</span>
       ${ctx.zapnuto('trvale') && C.trvale.length ? html`<span class="p">po všech trvalých platbách <b class="num ${trida(C.zbyvaPoVsech)}">${sk(C.zbyvaPoVsech)}</b>${C.trvCeka > 0 ? html` <span class="muted">(z toho ještě čeká −${kc(C.trvCeka)})</span>` : ''}</span>` : ''}
       ${radekSporiciho(ctx, C, zaObdobi(C))}</button>
@@ -62,7 +62,8 @@ function rozpisObdobi(ctx, X, nadpis) {
   return html`<div class="rozpis-obdobi">
     <div class="chead"><h3>${nadpis} · ${X.hranice.popisek}</h3><button type="button" class="linkbtn" data-akce="utraty.rozpis" data-hodnota="">zavřít</button></div>
     <div class="mlist">
-      ${r('Výplata', X.vyplataSoucet, '+', X.odhad ? 'odhad – výplata zatím není zapsaná' : '')}
+      ${(X.vyplaty && X.vyplaty.length > 1 ? X.vyplaty : [{ nazev: 'Výplata', castka: X.vyplataSoucet, odhad: X.odhad }])
+        .map((v) => r(v.nazev, v.castka, '+', v.odhad ? 'odhad – výplata zatím není zapsaná' : ''))}
       ${X.jinePrijmy ? r('Další příjmy', X.jinePrijmy, '+', X.prijmyKategorie.map((k) => k.nazev).join(', ')) : ''}
       ${ctx.zapnuto('trvale') ? r('Trvalé platby', X.trvSoucet, '−', X.trvCeka > 0 ? 'z toho ještě čeká ' + kc(X.trvCeka) : '') : ''}
       ${r('Ostatní výdaje', X.vydaje, '−', '')}
@@ -102,6 +103,10 @@ function detailDlazdice(ctx, C, druh) {
       <span class="a">−${kc(x.castka)}</span></button>`)}</div>`;
   const seznam = C.pohyby.filter((p) => (druh === 'vyplata' ? vypl(p) : druh === 'prijmy' ? p.typ === 'Příjem' && !vypl(p) : jeVydaj(p.typ)));
   const trvP = druh === 'prijmy' ? (C.trvalePrijmy || []).filter((t) => !t.zapsano) : [];
+  const odhady = druh === 'vyplata' ? (C.vyplaty || []).filter((x) => x.odhad) : [];
+  if (odhady.length) return html`<div class="mlist">${odhady.map((x) => html`<button type="button" class="mrow rowbtn" data-akce="utraty.zapsatVyplatu" data-hodnota="${x.kategorie}">
+      <span class="d">čeká</span><span class="n">${x.nazev} <span class="st st-blizi">odhad</span><span class="note">zatím nezapsaná – klepnutím ji zapíšeš</span></span>
+      <span class="a pos">+${kc(x.castka)}</span></button>`)}${seznam.map((x) => radekPohybu(x))}</div>`;
   return html`${druh === 'prijmy' && C.prijmyKategorie.length > 1 ? html`<div class="hbars">${C.prijmyKategorie.map((k) => html`<div class="hbar"><span>${k.nazev}</span>
       <span class="track"><div style="width:${(k.castka / C.prijmyKategorie[0].castka * 100).toFixed(1)}%;background:var(--green)"></div></span><span class="num r">${kc(k.castka)}</span></div>`)}</div>` : ''}
     ${trvP.length ? html`<h3>Trvalé příjmy</h3><div class="mlist">${trvP.map((x) => html`<button type="button" class="mrow rowbtn" data-akce="prejdi" data-tab="zapis" data-sub="trvale">
@@ -131,7 +136,7 @@ function zalozka(ctx) {
     html: karta('teal', 'Měsíční přehled', html`<div class="muted small">Od výplaty do výplaty · ${C.hranice.popisek}</div>
     ${dveCisla(ctx, P, C, 'Předchozí období')}
     <div class="mtiles">
-      ${dlazdiceKlik(ctx, 'vyplata', 'Výplata', raw(kc(C.vyplataSoucet) + (C.odhad ? ' <span class="small muted">odhad</span>' : '')), 'var(--green)')}
+      ${dlazdiceKlik(ctx, 'vyplata', (C.vyplaty || []).length > 1 ? 'Výplaty' : 'Výplata', raw(kc(C.vyplataSoucet) + (C.odhadVyplat ? ' <span class="small muted">odhad</span>' : '')), 'var(--green)')}
       ${C.jinePrijmy ? dlazdiceKlik(ctx, 'prijmy', 'Další příjmy', '+' + kc(C.jinePrijmy), 'var(--green)') : ''}
       ${ctx.zapnuto('trvale') ? dlazdiceKlik(ctx, 'trvale', C.trvCeka ? 'Trvalé odešly (z ' + kc(C.trvSoucet) + ')' : 'Trvalé platby odešly', '−' + kc(C.trvOdeslo)) : ''}
       ${dlazdiceKlik(ctx, 'vydaje', 'Ostatní výdaje', '−' + kc(C.vydaje), C.vydaje ? 'var(--red)' : '')}
@@ -285,7 +290,7 @@ function karty(ctx) {
   return [{ id: 'mesic', nazev: 'Výplata', barva: 'green', poradi: 20,
     souhrn: { hodnota: sk(C.zbyva), trida: trida(C.zbyva), pod: 'zbývá z výplaty · do ' + datumKratce(C.hranice.konec) },
     html: karta('green', 'Výplata', html`${dveCisla(ctx, P, C)}
-    <div class="split"><span>výplata <b class="num pos">${kc(C.vyplataSoucet)}</b>${C.odhad ? html` <span class="small muted">odhad</span>` : ''}</span>
+    <div class="split"><span>${(C.vyplaty || []).length > 1 ? 'výplaty' : 'výplata'} <b class="num pos">${kc(C.vyplataSoucet)}</b>${C.odhadVyplat ? html` <span class="small muted">odhad</span>` : ''}</span>
       ${C.jinePrijmy ? html`<span>další příjmy <b class="num pos">+${kc(C.jinePrijmy)}</b></span>` : ''}
       <span>útraty <b class="num ${C.vydaje ? 'neg' : ''}">${C.vydaje ? '−' : ''}${kc(C.vydaje)}</b></span>
       ${ctx.zapnuto('trvale') ? html`<span>trvalé <b class="num">−${kc(C.trvSoucet)}</b></span>` : ''}</div>
@@ -346,12 +351,15 @@ const akce = {
     ctx.ui.uprava = { id: el.dataset.id, zpet };
   },
   'utraty.zrusitUpravu': (ctx) => { zpetZUpravy(ctx); },
-  'utraty.zapsatVyplatu': (ctx) => {
+  'utraty.zapsatVyplatu': (ctx, el) => {
     const klic = ctx.ui.obdobi || ctx.aktualniKlic;
     // u aktuálního období dnešek (výplata právě přišla a začne nové období), u starších začátek období
     const datum = klic === ctx.aktualniKlic ? ctx.dnes : ctx.obdobi(klic).hranice.zacatek;
+    // další výplata (druhá práce): její kategorie a částka
+    const dalsi = el && el.dataset && el.dataset.hodnota ? ctx.dalsiVyplaty().find((d) => d.kategorie === el.dataset.hodnota) : null;
     ctx.prejdi('zapis', 'platba');
-    ctx.ui.predvyplnit = { typ: 'Příjem', popis: 'Výplata', kategorie: VYPLATA, castka: ctx.vyplataCastka() || '', datum };
+    ctx.ui.predvyplnit = dalsi ? { typ: 'Příjem', popis: dalsi.nazev, kategorie: dalsi.kategorie, castka: dalsi.castka || '', datum: ctx.dnes }
+      : { typ: 'Příjem', popis: 'Výplata', kategorie: VYPLATA, castka: ctx.vyplataCastka() || '', datum };
   },
   'utraty.pridat': async (ctx, el, f) => {
     const z = await platbaZFormulare(ctx, f);

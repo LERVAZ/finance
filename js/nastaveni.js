@@ -9,6 +9,44 @@ import * as auth from './auth.js';
 import { VERZE, DATUM_VERZE } from './verze.js';
 import { datum } from './texty.js';
 
+/** Další výplaty (druhá práce): název, nejzazší den, obvyklá částka. Uloží se tlačítkem Uložit spolu s hlavní výplatou. */
+function dalsiVyplatyForm(ctx) {
+  const ulozene = Array.isArray(ctx.cfg.dalsi_vyplaty) ? ctx.cfg.dalsi_vyplaty : [];
+  const info = new Map(ctx.dalsiVyplaty().map((d) => [d.id, d]));
+  const radky = [...ulozene, ...(ctx.ui.dvNova ? [{ id: '', nazev: '', den: '', castka: '' }] : [])];
+  return html`<h3>Další výplaty (druhá práce)</h3>
+    ${radky.length ? '' : html`<p class="muted small">Máš víc prací? Přidej další výplatu. Období od výplaty do výplaty se dál řídí jen hlavní výplatou.</p>`}
+    ${radky.map((d, i) => { const x = info.get(d.id); return html`<div class="form dv-radek">
+      <input type="hidden" name="dv_id_${i}" value="${d.id || ''}">
+      <div class="field"><label for="dvN${i}">Název (např. zaměstnavatel)</label><input id="dvN${i}" name="dv_nazev_${i}" maxlength="30" value="${d.nazev || ''}" placeholder="např. Brigáda"></div>
+      <div class="field"><label for="dvD${i}">Nejzazší den</label><input id="dvD${i}" name="dv_den_${i}" inputmode="numeric" value="${d.den || ''}"></div>
+      <div class="field"><label for="dvC${i}">Obvyklá částka</label><input id="dvC${i}" name="dv_castka_${i}" inputmode="decimal" value="${d.castka ? cislo(d.castka) : ''}">
+        ${x && x.posledni ? html`<span class="note">Teď se počítá podle poslední: <b>${kc(x.posledni.castka)}</b> (${datum(x.posledni.datum)})</span>` : ''}</div>
+      <div class="field dv-akce"><button type="button" class="btn2 slim" data-akce="nastaveni.dvOdebrat" data-hodnota="${i}">Odebrat</button></div>
+    </div>`; })}
+    <input type="hidden" name="dv_pocet" value="${radky.length}">
+    ${ctx.ui.dvNova ? '' : html`<div class="hbtns"><button type="button" class="btn2 slim" data-akce="nastaveni.dvPridat">+ Další výplata</button></div>`}
+    ${radky.length ? html`<p class="note">U zapsaného příjmu z druhé práce vyber kategorii „Výplata – název“. Dokud žádný zapsaný není, počítá se s obvyklou částkou.</p>` : ''}`;
+}
+
+/** Další výplaty z formuláře Nastavení (ověřené). */
+function dalsiVyplatyZFormulare(f) {
+  const n = Number(f.dv_pocet) || 0;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const nazev = String(f['dv_nazev_' + i] || '').trim().replace(/\s+/g, ' ');
+    const denT = String(f['dv_den_' + i] || '').trim();
+    const castka = precti(f['dv_castka_' + i]);
+    if (!nazev) { if (!f['dv_id_' + i] && !denT && castka === null) continue; throw new Error('Napiš název další výplaty (třeba zaměstnavatele).'); }
+    const den = denT === '' ? null : Number(denT);
+    if (den !== null && !(den >= 1 && den <= 31 && Number.isInteger(den))) throw new Error('Den výplaty „' + nazev + '“ musí být číslo 1–31.');
+    if (castka !== null && isNaN(castka)) throw new Error('Částka výplaty „' + nazev + '“ musí být číslo.');
+    if (out.some((x) => x.nazev.toLocaleLowerCase('cs') === nazev.toLocaleLowerCase('cs'))) throw new Error('Výplata „' + nazev + '“ je tam dvakrát.');
+    out.push({ id: f['dv_id_' + i] || 'dv' + Date.now().toString(36) + i, nazev, den, castka: castka === null ? null : Math.abs(castka) });
+  }
+  return out;
+}
+
 export function renderNastaveni(ctx, app) {
   if (ctx.ui.kontrola) return renderKontroly(app.store, 'nastaveni');
   if (ctx.ui.napoveda) return html`<div class="hbtns"><button type="button" class="btn2 slim" data-akce="nastaveni.napovedaZpet">← Zpět do nastavení</button></div>
@@ -34,13 +72,15 @@ export function renderNastaveni(ctx, app) {
   ${ctx.zapnuto('utraty') || ucty.length ? html`<form class="card" data-akce="nastaveni.zaklad" autocomplete="off">
     <h2>Výplata a účty</h2>
     <div class="form">
-      ${ctx.zapnuto('utraty') ? html`<div class="field"><label for="nDen">Den výplaty</label><input id="nDen" name="vyplata_den" inputmode="numeric" value="${c.vyplata_den || ''}">
-        ${pv ? html`<span class="note">Teď se počítá podle poslední výplaty: <b>${pv.den}.</b> (přišla ${datum(pv.datum)})</span>` : html`<span class="note">Až zapíšeš první výplatu, bude se počítat podle ní.</span>`}</div>
-      <div class="field"><label for="nVyp">Čistá výplata (odhad)</label><input id="nVyp" name="vyplata_castka" inputmode="decimal" value="${cislo(c.vyplata_castka)}">
+      ${ctx.zapnuto('utraty') ? html`<div class="field"><label for="nDen">Nejzazší den hlavní výplaty</label><input id="nDen" name="vyplata_den" inputmode="numeric" value="${c.vyplata_den || ''}" placeholder="např. 15">
+        <span class="note">${Number(c.vyplata_den) ? 'Počítá se, že výplata přijde tento den. Když přijde dřív (nejvýš o 15 dní), zapiš ji – tím dnem začne nové období.'
+          : pv ? 'Prázdné – počítá se podle poslední výplaty: ' + pv.den + '. (přišla ' + datum(pv.datum) + ').' : 'Zadej den, kdy výplata přijde nejpozději.'}</span></div>
+      <div class="field"><label for="nVyp">Obvyklá hlavní výplata</label><input id="nVyp" name="vyplata_castka" inputmode="decimal" value="${cislo(c.vyplata_castka)}">
         ${pv ? html`<span class="note">Teď se počítá podle poslední výplaty: <b>${kc(pv.castka)}</b>. Když přijde jiná, zapiš ji – nebo opravíš tu zapsanou klepnutím na ni.</span>` : html`<span class="note">Použije se, dokud nezapíšeš první výplatu.</span>`}</div>` : ''}
       ${ucty.length ? html`<div class="field"><label for="nUV">Účet, na který chodí výplata</label><select id="nUV" name="ucet_vyplaty">${volby(c.ucet_vyplaty, (u) => u.typ !== 'sporici')}</select></div>
       <div class="field"><label for="nUS">Hlavní spořicí účet (převody „na spořicí“ a dorovnání)</label><select id="nUS" name="ucet_sporici">${volby(c.ucet_sporici, (u) => u.typ === 'sporici')}</select></div>` : ''}
     </div>
+    ${ctx.zapnuto('utraty') ? dalsiVyplatyForm(ctx) : ''}
     <p class="note">Trvalé platby z účtu výplaty se v útratách odečítají od výplaty. Převod „na spořicí“ jde na hlavní spořicí účet a když by účet výplaty šel do mínusu, zbytek se vezme z něj.</p>
     <div class="formbar"><span></span><button type="submit">Uložit</button></div>
   </form>` : ''}
@@ -111,9 +151,26 @@ export const nastaveniAkce = {
       if (vyp !== null && isNaN(vyp)) throw new Error('Výplata musí být číslo.');
       cfg.vyplata_den = den; cfg.vyplata_castka = vyp;
     }
+    if ('dv_pocet' in f) {
+      const dv = dalsiVyplatyZFormulare(f);
+      const stare = Array.isArray(ctx.cfg.dalsi_vyplaty) ? ctx.cfg.dalsi_vyplaty : [];
+      const prejmenovane = stare.filter((s) => dv.some((d) => d.id === s.id && d.nazev !== s.nazev));
+      if (prejmenovane.length && !ctx.potvrd('Přejmenovat výplatu „' + prejmenovane[0].nazev + '“? Už zapsané platby zůstanou pod starým názvem (dál se počítají jako výplata).')) return false;
+      if (dv.length || stare.length) cfg.dalsi_vyplaty = dv;
+    }
     if ('ucet_vyplaty' in f) { cfg.ucet_vyplaty = f.ucet_vyplaty; cfg.ucet_sporici = f.ucet_sporici; }
     await app.store.nastavVice(cfg);
+    ctx.ui.dvNova = false;
     ctx.zprava('Uloženo.');
+  },
+  'nastaveni.dvPridat': (ctx) => { ctx.ui.dvNova = true; },
+  'nastaveni.dvOdebrat': async (ctx, el, f, app) => {
+    const i = Number(el.dataset.hodnota);
+    const stare = Array.isArray(ctx.cfg.dalsi_vyplaty) ? ctx.cfg.dalsi_vyplaty : [];
+    if (i >= stare.length) { ctx.ui.dvNova = false; return; }
+    if (!ctx.potvrd('Odebrat výplatu „' + stare[i].nazev + '“? Už zapsané platby zůstanou a dál se počítají jako výplata.')) return false;
+    await app.store.nastav('dalsi_vyplaty', stare.filter((_, j) => j !== i));
+    ctx.zprava('Výplata „' + stare[i].nazev + '“ odebrána.');
   },
   'nastaveni.katPridat': async (ctx, el, f, app) => {
     const k = pridejKategorii(ctx.kategorie(), f.nazev);

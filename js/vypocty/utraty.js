@@ -1,5 +1,7 @@
 /* Měsíční přehled útrat. Čisté funkce bez DOM a bez tabulky. */
-import { hraniceObdobi, datumVObdobi, klicObdobi, kalendarVyplat, jeVyplata, platiOd } from './obdobi.js';
+import { hraniceObdobi, datumVObdobi, klicObdobi, kalendarVyplat, jeVyplata, jeHlavniVyplata, platiOd } from './obdobi.js';
+
+const VYPLATA = 'Výplata';
 import { pridejDny } from './datumy.js';
 
 const soucet = (arr) => arr.reduce((s, x) => s + (Number(x.castka) || 0), 0);
@@ -73,7 +75,7 @@ export function trvalePrijmyVObdobi({ trvale, klic, vyplataDen, dnes, ucetVyplat
   const pouzite = new Set();
   return (trvale || [])
     .filter((t) => t.aktivni !== false && t.typ === 'Příjem' && (!ucetVyplaty || !t.ucet_id || t.ucet_id === ucetVyplaty)
-      && !jeVyplata({ typ: 'Příjem', datum: 'x', popis: t.nazev, castka: t.castka, kategorie: t.kategorie === 'Výplata' ? 'Výplata' : '' }, vyplataOcekavana))
+      && !jeVyplata({ typ: 'Příjem', datum: 'x', popis: t.nazev, castka: t.castka, kategorie: /^Výplata/.test(t.kategorie || '') ? t.kategorie : '' }, vyplataOcekavana))
     .map((t) => {
       const datum = datumVObdobi(Number(t.den) || 0, klic, vyplataDen);
       const c = Math.abs(Number(t.castka) || 0);
@@ -102,11 +104,21 @@ export function souhrnObdobi(v) {
   const poh = (v.pohyby || []).filter((p) => p.datum && p.datum >= b.zacatek && p.datum <= b.konec)
     .sort((a, c) => (a.datum < c.datum ? 1 : a.datum > c.datum ? -1 : 0));
   let prijmy = soucet(poh.filter((p) => p.typ === 'Příjem'));
-  let odhad = false;
-  const vyplata = poh.filter((p) => jeVyplata(p, v.vyplataOcekavana)).sort((a, c) => (a.datum < c.datum ? -1 : 1))[0] || null;
-  if (!vyplata && v.vyplataOcekavana) { prijmy += Number(v.vyplataOcekavana) || 0; odhad = true; }
-  // výplata zvlášť, ostatní příjmy podle kategorií
-  const vyplataSoucet = soucet(poh.filter((p) => jeVyplata(p, v.vyplataOcekavana))) + (odhad ? Number(v.vyplataOcekavana) || 0 : 0);
+  const vyplata = poh.filter((p) => jeHlavniVyplata(p, v.vyplataOcekavana)).sort((a, c) => (a.datum < c.datum ? -1 : 1))[0] || null;
+  // hlavní výplata a další výplaty (druhá práce): co v období ještě nepřišlo, počítá se odhadem
+  const bezKat = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const vyplaty = [{ nazev: VYPLATA, kategorie: VYPLATA, ocekavana: Number(v.vyplataOcekavana) || 0, hlavni: true },
+    ...(v.dalsiVyplaty || []).map((d) => ({ nazev: d.kategorie, kategorie: d.kategorie, ocekavana: Number(d.castka) || 0, hlavni: false }))]
+    .map((x) => {
+      const zapsane = poh.filter((p) => (x.hlavni ? jeHlavniVyplata(p, v.vyplataOcekavana) : p.typ === 'Příjem' && bezKat(p.kategorie) === bezKat(x.kategorie)));
+      const odhad = !zapsane.length && x.ocekavana > 0;
+      return { ...x, zapsano: soucet(zapsane), odhad, castka: odhad ? x.ocekavana : soucet(zapsane) };
+    });
+  const odhadCastka = soucet(vyplaty.filter((x) => x.odhad));
+  const odhad = !vyplata && vyplaty[0].odhad;
+  prijmy += odhadCastka;
+  // výplata zvlášť (i ostatní příjmy s kategorií „Výplata…“), ostatní příjmy podle kategorií
+  const vyplataSoucet = soucet(poh.filter((p) => jeVyplata(p, v.vyplataOcekavana))) + odhadCastka;
   // trvalé příjmy (např. pravidelně od někoho) se počítají celé za období, stejně jako trvalé výdaje;
   // když je stejný příjem už zapsaný jako pohyb, počítá se jen ten pohyb
   const trvPrijmy = v.trvale ? trvalePrijmyVObdobi({ ...v, pohyby: poh }) : [];
@@ -131,12 +143,19 @@ export function souhrnObdobi(v) {
   // Kolik na spořicím přibylo: převody na spořicí − platby ze spořicího − dorovnání běžného účtu.
   // Dorovnání se tu počítá jen z pohybů období (běžný od zůstatku před výplatou, po dnech, mínus
   // se vezme ze spořicího), takže nezávisí na tom, kdy byl naposled zadán stav účtu.
-  const bezny = simulaceBezneho(v, b, poh, trv, odhad ? Number(v.vyplataOcekavana) || 0 : 0, trvPrijmy);
+  const bezny = simulaceBezneho(v, b, poh, trv, odhadCastka, trvPrijmy);
+  // výplaty zapsané s kategorií „Výplata – …“, která už v Nastavení není (např. přejmenovaná)
+  const zname = new Set(vyplaty.map((x) => bezKat(x.kategorie)));
+  poh.filter((p) => jeVyplata(p, v.vyplataOcekavana) && !jeHlavniVyplata(p, v.vyplataOcekavana) && !zname.has(bezKat(p.kategorie))).forEach((p) => {
+    const x = vyplaty.find((y) => bezKat(y.kategorie) === bezKat(p.kategorie));
+    if (x) { x.castka += Number(p.castka) || 0; x.zapsano += Number(p.castka) || 0; }
+    else vyplaty.push({ nazev: p.kategorie, kategorie: p.kategorie, ocekavana: 0, hlavni: false, zapsano: Number(p.castka) || 0, odhad: false, castka: Number(p.castka) || 0 });
+  });
   const dorovnano = bezny.dorovnano;
   const naSporiciZObdobi = naSporici - zeSporiciho - dorovnano;
   return {
     hranice: b, trvale: trv, pohyby: poh, prijmy, odhad, vyplata, trvSoucet, trvOdeslo, trvCeka: trvSoucet - trvOdeslo, vydaje, naSporici, zeSporiciho, dorovnano,
-    naBeznem: bezny.konec, vyplataSoucet, jinePrijmy, prijmyKategorie, trvalePrijmy: trvPrijmy, trvPrijmySoucet,
+    naBeznem: bezny.konec, vyplataSoucet, vyplaty: vyplaty.filter((x) => x.castka || x.hlavni), odhadVyplat: odhadCastka, jinePrijmy, prijmyKategorie, trvalePrijmy: trvPrijmy, trvPrijmySoucet,
     zbyva, zbyvaPoVsech, naSporiciZObdobi,
     uzavrene: b.konec < v.dnes, aktualni: b.zacatek <= v.dnes && v.dnes <= b.konec,
     kategorie: Object.entries(kategorie).map(([nazev, castka]) => ({ nazev, castka })).sort((a, c) => c.castka - a.castka)

@@ -1,6 +1,6 @@
 /* Kontext pro moduly: data, nastavení a sdílené výpočty. Používá ho aplikace i testy. */
 import { KATEGORIE_VYCHOZI, KATEGORIE_PRIJMU_VYCHOZI } from './texty.js';
-import { klicObdobi, kalendarVyplat, posledniVyplata } from './vypocty/obdobi.js';
+import { klicObdobi, kalendarVyplat, posledniVyplata, kategorieDalsiVyplaty } from './vypocty/obdobi.js';
 import { souhrnObdobi } from './vypocty/utraty.js';
 import { prehledUctu } from './vypocty/ucty.js';
 import { vypoctiZustatky } from './vypocty/zustatky.js';
@@ -21,14 +21,27 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
     posledniVyplata: () => (cache.pv !== undefined ? cache.pv : (cache.pv = posledniVyplata(ctx.data('pohyby'), cfg.vyplata_castka, dnes))),
     /** Očekávaná výplata: částka poslední zapsané výplaty, dokud žádná není, tak z Nastavení. */
     vyplataCastka: () => { const p = ctx.posledniVyplata(); return p && p.castka ? p.castka : Number(cfg.vyplata_castka) || 0; },
-    /** Výplatní den: den poslední zapsané výplaty, dokud žádná není, tak z Nastavení. */
-    vyplataDen: () => { const p = ctx.posledniVyplata(); return p ? p.den : Number(cfg.vyplata_den) || 1; },
+    /** Výplatní den: nejzazší den z Nastavení; když tam není, den poslední zapsané výplaty. */
+    vyplataDen: () => { const d = Number(cfg.vyplata_den) || 0; if (d >= 1 && d <= 31) return d; const p = ctx.posledniVyplata(); return p ? p.den : 1; },
+    /** Další výplaty z Nastavení (druhá práce): [{ id, nazev, den, kategorie, castka (poslední zapsaná, jinak z Nastavení), nastaveno, posledni }]. */
+    dalsiVyplaty: () => cache.dv || (cache.dv = (Array.isArray(cfg.dalsi_vyplaty) ? cfg.dalsi_vyplaty : []).filter((d) => d && String(d.nazev || '').trim()).map((d) => {
+      const kategorie = kategorieDalsiVyplaty(d.nazev);
+      const posledni = posledniVyplata(ctx.data('pohyby'), 0, dnes, kategorie);
+      return { ...d, kategorie, nastaveno: Number(d.castka) || 0, posledni, castka: posledni && posledni.castka ? posledni.castka : Number(d.castka) || 0 };
+    })),
     /** Nastavení s očekávanou výplatou a dnem podle poslední výplaty – pro výpočty, které berou cfg. */
     cfgVypocty: () => cache.cfgV || (cache.cfgV = { ...cfg, vyplata_castka: ctx.vyplataCastka(), vyplata_den: ctx.vyplataDen() }),
     /** Výplatní den + data zapsaných výplat – období začíná dnem, kdy výplata skutečně přišla. */
     kalendar: () => cache.kal || (cache.kal = kalendarVyplat(ctx.vyplataDen(), ctx.data('pohyby'), ctx.vyplataCastka())),
     kategorie: () => (Array.isArray(cfg.kategorie) && cfg.kategorie.length ? cfg.kategorie : KATEGORIE_VYCHOZI),
-    kategoriePrijmu: () => (Array.isArray(cfg.kategorie_prijmu) && cfg.kategorie_prijmu.length ? cfg.kategorie_prijmu : KATEGORIE_PRIJMU_VYCHOZI),
+    /** Druhy příjmů; hned za „Výplata“ další výplaty z Nastavení („Výplata – název“). */
+    kategoriePrijmu: () => {
+      const z = Array.isArray(cfg.kategorie_prijmu) && cfg.kategorie_prijmu.length ? cfg.kategorie_prijmu : KATEGORIE_PRIJMU_VYCHOZI;
+      const dalsi = ctx.dalsiVyplaty().map((d) => d.kategorie).filter((k) => !z.includes(k));
+      if (!dalsi.length) return z;
+      const i = z.indexOf('Výplata');
+      return i < 0 ? [...dalsi, ...z] : [...z.slice(0, i + 1), ...dalsi, ...z.slice(i + 1)];
+    },
     /** Zůstatky dopočítané od posledního zadaného stavu k datu (Map id → { zustatek, kotva, zmeny, dorovnano }). */
     zustatky: (kDatu = dnes) => cache['z' + kDatu] || (cache['z' + kDatu] = vypoctiZustatky({
       ucty: ctx.data('ucty').filter((u) => u.id), stavy: ctx.data('stavy'),
@@ -43,7 +56,7 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
     obdobi: (klic) => cache['o' + klic] || (cache['o' + klic] = souhrnObdobi({
       klic, vyplataDen: ctx.kalendar(), dnes,
       trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : null,
-      pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: ctx.vyplataCastka(),
+      pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: ctx.vyplataCastka(), dalsiVyplaty: ctx.dalsiVyplaty(),
       zustatekBezneho: cfg.ucet_vyplaty ? (d) => ctx.zustatekUctu(cfg.ucet_vyplaty, d) : null })),
     zprava, potvrd, prejdi
   };

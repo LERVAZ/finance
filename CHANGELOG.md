@@ -1,5 +1,9 @@
 # Co je nového
 
+## 1.10.0 – 7. 12. 2026
+- Nejzazší den hlavní výplaty v Nastavení – dřív zapsaná výplata začne nové období
+- Další výplaty (druhá práce): kategorie „Výplata – název“, odhad, součet i rozpis po výplatách
+
 ## 1.9.0 – 6. 12. 2026
 - Trvalé platby mají datum „Platí od“ – před ním se do období ani zůstatků nepočítají
 - Očekávaná výplata a výplatní den podle poslední zapsané výplaty (Nastavení jen dokud žádná není)

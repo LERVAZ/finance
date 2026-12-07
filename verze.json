@@ -1,8 +1,8 @@
 {
-  "verze": "1.9.0",
-  "datum": "2026-12-06",
+  "verze": "1.10.0",
+  "datum": "2026-12-07",
   "novinky": [
-    "Trvalé platby mají datum „Platí od“ – před ním se do období ani zůstatků nepočítají",
-    "Očekávaná výplata a výplatní den podle poslední zapsané výplaty (Nastavení jen dokud žádná není)"
+    "Nejzazší den hlavní výplaty v Nastavení – dřív zapsaná výplata začne nové období",
+    "Další výplaty (druhá práce): kategorie „Výplata – název“, odhad, součet i rozpis po výplatách"
   ]
 }

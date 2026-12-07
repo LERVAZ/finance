@@ -84,7 +84,11 @@ Nahoře (na mobilu dole) klikni na **Zápis**. Vyber **Typ**, napiš **Za co**, 
 
 Pokud výplatu nezapíšeš, aplikace po výplatním dni počítá s očekávanou výplatou a označí ji jako **odhad**. (Do zůstatku účtu se odhad nepřičte – ten se změní, až výplatu zapíšeš.)
 
-**Očekávaná výplata a výplatní den se řídí poslední zapsanou výplatou** (platbou s kategorií Výplata – zapsanou ručně nebo z importu banky): odhad je její částka a výplatní den je den, kdy přišla. Hodnoty v **Nastavení → Výplata a účty** se použijí, jen dokud žádnou výplatu zapsanou nemáš; pod poli je napsané, z čeho se právě počítá. Když přijde výplata jiná, prostě ji zapiš – nebo tu zapsanou oprav klepnutím na ni.
+**Den výplaty:** v **Nastavení → Výplata a účty** zadej **nejzazší den hlavní výplaty** (třeba 20.). Aplikace počítá s tím, že výplata přijde ten den. Když přijde dřív (nejvýš o 15 dní), zapiš ji – tím dnem skončí staré období a začne nové. (Když den v Nastavení nevyplníš, počítá se podle dne poslední zapsané výplaty.)
+
+**Částka výplaty (odhad):** dokud výplata v období nepřijde, počítá se s částkou **poslední zapsané výplaty**; dokud žádnou zapsanou nemáš, s obvyklou částkou z Nastavení. Pod poli je napsané, z čeho se právě počítá.
+
+**Dvě práce:** v Nastavení klikni na **+ Další výplata** a vyplň název (třeba zaměstnavatele), nejzazší den a obvyklou částku. Příjem z druhé práce pak zapisuj (nebo v importu označ) s kategorií **„Výplata – název“**. Dlaždice Výplata ukáže součet všech výplat a v rozpisu je uvidíš zvlášť; výplata, která ještě nepřišla, se počítá odhadem. Období od výplaty do výplaty se řídí jen hlavní výplatou.
 
 ![Zápis platby](obrazky/navod-zapis.png)
 

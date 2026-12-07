@@ -272,3 +272,6 @@ textarea.struktura { width: 100%; font: 12px/1.4 'IBM Plex Mono', monospace; bac
 .ib-radek .ib-volby select { min-height: 36px; padding: 4px 8px; font-size: 13px; max-width: 100%; }
 .ib-radek.off .ib-volby { display: none; }
 @media (min-width: 900px) { .ib-radek { grid-template-columns: 32px 60px minmax(0, 1fr) 230px 110px; grid-template-areas: "ch d n v a"; } }
+/* Nastavení: další výplaty (druhá práce) */
+.dv-radek { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
+.dv-radek .dv-akce { justify-content: flex-end; align-self: end; }
