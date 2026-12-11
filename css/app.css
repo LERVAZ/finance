@@ -279,3 +279,6 @@ textarea.struktura { width: 100%; font: 12px/1.4 'IBM Plex Mono', monospace; bac
 button.danger { background: var(--c-red); color: #fff; }
 button.danger:hover { filter: brightness(1.1); }
 .card form + form { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; }
+/* Zálohy: tlačítka u zálohy a potvrzení návratu */
+.zal-akce { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+form.obnova { border: 1px solid var(--c-red); border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; }

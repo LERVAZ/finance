@@ -1,7 +1,8 @@
 /* ČSOB Drobné: každá platba z účtu se zaokrouhlí nahoru na celých 20 Kč, rozdíl se hned odečte z účtu
    a střádá se bokem. Jakmile je nastřádáno 300 Kč, jde 300 Kč do fondu a zbytek se střádá dál.
    Čisté funkce bez DOM a bez tabulky. Nastavení je v _config pod klíčem „drobne“:
-   { od, ucet_id, investice_id, krok (20), prah (300), start (kolik se už střádalo v den od, podle ČSOB Smart) }. */
+   { od, ucet_id, investice_id, krok (20), prah (300), start (kolik bylo nastřádáno při uložení, podle ČSOB Smart), nastaveno (čas uložení) }.
+   Zaokrouhlují se jen platby zapsané až po uložení nastavení – starší už jsou v zadaném stavu ze Smartu. */
 
 export const KROK = 20;
 export const PRAH = 300;
@@ -13,7 +14,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 export function nastaveniDrobnych(cfg = {}) {
   const d = cfg.drobne;
   if (!d || typeof d !== 'object' || !d.od || !d.investice_id) return null;
-  return { od: String(d.od).slice(0, 10), ucet_id: d.ucet_id || '', investice_id: d.investice_id, krok: Number(d.krok) || KROK, prah: Number(d.prah) || PRAH, start: Math.max(0, Number(d.start) || 0) };
+  return { od: String(d.od).slice(0, 10), ucet_id: d.ucet_id || '', investice_id: d.investice_id, krok: Number(d.krok) || KROK, prah: Number(d.prah) || PRAH, start: Math.max(0, Number(d.start) || 0), nastaveno: String(d.nastaveno || '') };
 }
 
 /** Kolik se z platby odloží: do nejbližších celých `krok` Kč nahoru (platba dělitelná krokem nic). */
@@ -31,6 +32,8 @@ export function jeInvesticeDrobnych(p) {
 /** Počítá se pohyb do Drobných? Výdaj z nastaveného účtu od data zapnutí (trvalé platby nejsou pohyby). */
 function platbaDoDrobnych(p, n, ucetVyplaty) {
   if (p.typ !== 'Výdaj' || !p.datum || p.datum < n.od) return false;
+  // platba zapsaná před uložením nastavení už je v zadaném stavu (bez času zápisu: jen po dni od)
+  if (n.nastaveno && (p.zapsano ? String(p.zapsano) <= n.nastaveno : p.datum <= n.od)) return false;
   if ((p.ucet_id || ucetVyplaty || '') !== (n.ucet_id || ucetVyplaty || '')) return false;
   return !jeInvesticeDrobnych(p);
 }

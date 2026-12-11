@@ -1,9 +1,9 @@
 {
-  "verze": "1.11.0",
-  "datum": "2026-12-11",
+  "verze": "1.12.0",
+  "datum": "2026-12-12",
   "novinky": [
-    "Nastavení → Smazání a vrácení dat: vrátit zápisy od poslední výplaty nebo vybraného dne (nejvýš měsíc zpátky) a smazat všechna data (po napsání SMAZAT); vždy se předtím uloží záloha tabulky",
-    "Nový modul Fondy – ČSOB Drobné: každý výdaj z účtu se zaokrouhlí na 20 Kč, drobné se hned odečtou z účtu, „Střádá se X / 300 Kč“ a po 300 Kč jdou do fondu; aktuální částku fondu i nastřádané drobné zadáš sám",
-    "Import z banky: platba ČSOB Drobné se nepočítá podruhé; ručně zapsaný výdaj se pozná, i když ho banka zaúčtuje až o několik dní později (do 5 dní)"
+    "Zálohy: ruční záloha s poznámkou (Uložit zálohu teď), která se sama nemaže, a u každé zálohy tlačítko Vrátit se – obsah tabulky se vrátí do stavu zálohy (po napsání OBNOVIT, předtím se uloží záloha současného stavu)",
+    "Drobné: zaokrouhlují se jen platby zapsané po uložení nastavení; pole Nastřádáno teď podle ČSOB Smart, převody do fondu se při novém uložení nastavení neztratí",
+    "Návod: jak začít znovu od výplaty – nejdřív platby, potom dnešní stavy účtů"
   ]
 }

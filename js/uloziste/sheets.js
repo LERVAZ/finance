@@ -127,20 +127,51 @@ export class SheetsUloziste {
     return j.files || [];
   }
 
-  /** Vytvoří kopii tabulky. duvod = krátký text do názvu, verze = verze aplikace. Starší než posledních `ponechat` přesune do koše. */
-  async zalohuj(duvod, verze, ponechat = 10) {
+  /** Vytvoří kopii tabulky. duvod = krátký text do názvu, verze = verze aplikace. Starší automatické zálohy než posledních `ponechat`
+   *  přesune do koše; ruční zálohy (rucni) se samy nemažou. */
+  async zalohuj(duvod, verze, ponechat = 10, { rucni = false } = {}) {
     const ted = new Date();
     const datum = ted.toLocaleDateString('cs-CZ') + ' ' + ted.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
     const z = await volej(this.token, DRIVE + '/' + this.id + '/copy?fields=id,name,createdTime', { method: 'POST', body: {
       name: (this.nazev || 'Finance – data') + ' – záloha ' + datum + ' (' + duvod + ')',
       description: 'Záloha z aplikace Finance. Pro obnovu: Nastavení → Zálohy tabulky.',
-      appProperties: { finance_app: 'zaloha', zdroj: this.id, verze: String(verze || '') }
+      appProperties: { finance_app: 'zaloha', zdroj: this.id, verze: String(verze || ''), ...(rucni ? { rucni: '1' } : {}) }
     } });
     try {
       const vse = await this.zalohy();
-      for (const stara of vse.slice(ponechat)) await volej(this.token, DRIVE + '/' + stara.id, { method: 'PATCH', body: { trashed: true } });
+      for (const stara of vse.filter((x) => !(x.appProperties && x.appProperties.rucni === '1')).slice(ponechat)) await volej(this.token, DRIVE + '/' + stara.id, { method: 'PATCH', body: { trashed: true } });
     } catch (e) { /* úklid starých záloh není nutný pro úspěch */ }
     return z;
+  }
+
+  /**
+   * Vrátí obsah tabulky do stavu ze zálohy (kopie na Disku). Hlavičky současné tabulky zůstanou,
+   * řádky ze zálohy se do nich zapíšou podle názvů sloupců. Listy, které záloha nemá, se vyprázdní.
+   */
+  async obnovZeZalohy(zalohaId) {
+    const meta = await volej(this.token, SHEETS + '/' + zalohaId + '?fields=sheets.properties(title)');
+    const vZaloze = new Set(meta.sheets.map((s) => s.properties.title));
+    const tabs = Object.keys(TABULKY).filter((t) => t in this.sheetIds && this.hlavicky[t]);
+    const zTab = tabs.filter((t) => vZaloze.has(t));
+    const hodnoty = {};
+    if (zTab.length) {
+      const j = await volej(this.token, SHEETS + '/' + zalohaId + '/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER&' +
+        zTab.map((t) => 'ranges=' + encodeURIComponent(q(t))).join('&'));
+      j.valueRanges.forEach((vr, i) => { hodnoty[zTab[i]] = vr.values || []; });
+    }
+    if (!hodnoty._config || !(hodnoty._config[0] || []).length) throw new Error('Záloha nemá list _config – nevypadá jako záloha aplikace, nic se nezměnilo.');
+    const data = [];
+    for (const t of tabs) {
+      const hl = this.hlavicky[t];
+      const v = hodnoty[t] || [];
+      const hlZ = (v[0] || []).map((h) => String(h).trim());
+      const radky = v.slice(1).filter((r) => !prazdnyRadek(r)).map((r) => hl.map((h) => { const i = hlZ.indexOf(h); return i < 0 || r[i] === undefined ? '' : r[i]; }));
+      if (radky.length) data.push({ range: q(t) + '!A2', values: radky });
+    }
+    await volej(this.token, SHEETS + '/' + this.id + '/values:batchClear', { method: 'POST', body: { ranges: tabs.map((t) => q(t) + '!A2:ZZ') } });
+    if (data.length) await volej(this.token, SHEETS + '/' + this.id + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data } });
+    await this.nacti();
+    return data.length;
   }
 
   /** Při první práci s novou verzí aplikace udělá zálohu (jen jednou pro každou verzi). */

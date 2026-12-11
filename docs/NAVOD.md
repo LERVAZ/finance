@@ -124,12 +124,16 @@ Kategorie, které se nabízejí při zápisu platby, si upravíš v **Nastavení
 
 V **Zápis → Stavy** jednou za čas (třeba na konci měsíce) přepiš hodnoty investic a podle potřeby i zůstatky účtů, aby seděly s bankou. Z nich se počítá změna za měsíc a zisk.
 
+**Začátek od výplaty:** když chceš začít znovu (např. po smazání dat), zapiš výplatu a **nejdřív všechny platby** od výplaty do dneška, **až potom** zadej dnešní stavy účtů a fondu. Platby zapsané před stavem se odečtou jen od výplaty v Útratách, ne z účtů (v zůstatku z banky už jsou). Co zapíšeš po zadání stavu, se už z účtu odečítá.
+
 ### Fondy – ČSOB Drobné
 
 Pro službu ČSOB Drobné (zaokrouhlování plateb do fondu). Zapni modul **Fondy – ČSOB Drobné** v Nastavení → Moduly a pak otevři **Plány → Fondy**:
 
 1. Vyber **+ nový fond…**, nech název (např. ČSOB Velmi opatrný zodpovědný) a zadej **aktuální částku ve fondu**.
-2. Vyber **účet**, ze kterého platíš kartou, do **Teď se střádá** opiš, kolik je v ČSOB Smart nastřádáno (např. 185), a vyber den, **od kdy se má počítat**. Klepni na **Zapnout Drobné**.
+2. Vyber **účet**, ze kterého platíš kartou, a do **Nastřádáno teď** opiš, kolik je v ČSOB Smart nastřádáno (např. 185,40). Klepni na **Zapnout Drobné**.
+
+Zaokrouhlují se jen platby **zapsané až po uložení** – starší (i dnešní zapsané předtím) už jsou ve stavu ze Smartu. Při každém dalším uložení nastavení se začíná od čísla v poli Nastřádáno teď.
 
 Od toho dne se každý výdaj z účtu zaokrouhlí nahoru na celých 20 Kč (trvalé platby, převody a příjmy ne). Rozdíl se **hned odečte z účtu** a v Útratách je jako kategorie „Drobné do fondu“. V modulu vidíš **Střádá se X / 300 Kč**. Jakmile se nastřádá 300 Kč, přidá se 300 Kč do fondu a zbytek se střádá dál.
 
@@ -185,7 +189,9 @@ Kdo měl verzi 1.3.0 a zapnul v ní modul Napojení na banku, má v tabulce prá
 
 - Když vyjde nová verze, aplikace ukáže dole lištu **„Je k dispozici nová verze“**. Klikni na **Aktualizovat**.
 - Při každé nové verzi a před každou změnou struktury tabulky aplikace sama uloží **kopii tabulky** na tvůj Disk (posledních 10). Najdeš je v **Nastavení → Verze a zálohy → Zobrazit zálohy**.
-- Záložní kopii můžeš otevřít v Google tabulkách a údaje z ní zkopírovat zpět. Když chceš celou zálohu použít místo současné tabulky, napiš provozovateli.
+- **Ruční záloha:** když všechno sedí, napiš do **Poznámka k ruční záloze** třeba „všechno sedí“ a klepni na **Uložit zálohu teď**. Ruční zálohy se samy nemažou.
+- **Návrat k záloze:** v seznamu záloh klepni u zálohy na **Vrátit se**, napiš **OBNOVIT** a potvrď. Všechna data i nastavení se nahradí obsahem zálohy. Současný stav se předtím uloží jako další (ruční) záloha, takže se dá vrátit i návrat.
+- Zálohu můžeš také jen **Otevřít** v Google tabulkách a podívat se, co v ní je.
 
 ### Smazání a vrácení dat
 

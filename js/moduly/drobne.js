@@ -5,6 +5,7 @@ import { kc, datum, datumKratce, mesicRok } from '../texty.js';
 
 const plateb = (n) => n + (n === 1 ? ' platba' : n >= 2 && n <= 4 ? ' platby' : ' plateb');
 import { drobnePoMesicich, KROK, PRAH } from '../vypocty/drobne.js';
+import { casZapisu } from '../schema.js';
 
 const FOND_VYCHOZI = 'ČSOB Velmi opatrný zodpovědný';
 const fondNazev = (ctx, v) => { const i = ctx.data('investice').find((x) => x.id === v.n.investice_id); return i ? i.nazev : 'Fond'; };
@@ -30,10 +31,9 @@ function formNastaveni(ctx, v) {
     ${n ? '' : html`<div class="field"><label for="drN">Název nového fondu</label><input id="drN" name="nazev" value="${FOND_VYCHOZI}"></div>
     <div class="field"><label for="drH">Aktuální částka ve fondu</label><input id="drH" name="hodnota" inputmode="decimal" placeholder="např. 1 250" required></div>`}
     <div class="field"><label for="drU">Platby z účtu</label><select id="drU" name="ucet_id">${ucty.map((u) => html`<option value="${u.id}" ${u.id === ucetVychozi ? 'selected' : ''}>${u.nazev}${u.banka ? ' · ' + u.banka : ''}</option>`)}</select></div>
-    <div class="field"><label for="drS">Teď se střádá (Kč)</label><input id="drS" name="start" inputmode="decimal" value="${n && n.start ? String(n.start).replace('.', ',') : ''}" placeholder="podle ČSOB Smart, např. 185"></div>
-    <div class="field"><label for="drO">Počítat od</label><input id="drO" name="od" type="date" value="${n ? n.od : ctx.dnes}" max="${ctx.dnes}"></div>
+    <div class="field"><label for="drS">Nastřádáno teď (podle ČSOB Smart)</label><input id="drS" name="start" inputmode="decimal" value="${v ? String(v.nastradano).replace('.', ',') : ''}" placeholder="např. 185,40"></div>
   </div>
-  <p class="note">Každý výdaj z účtu se zaokrouhlí nahoru na celých ${KROK} Kč (kromě trvalých plateb a převodů). Rozdíl se hned odečte z účtu a střádá se. Po ${PRAH} Kč jde ${PRAH} Kč do fondu.</p>
+  <p class="note">Zaokrouhlovat se budou platby zapsané až po uložení – starší už jsou ve stavu ze Smartu. Každý výdaj z účtu se zaokrouhlí nahoru na celých ${KROK} Kč (kromě trvalých plateb a převodů). Rozdíl se hned odečte z účtu a střádá se. Po ${PRAH} Kč jde ${PRAH} Kč do fondu.</p>
   <div class="formbar">${n ? html`<button type="button" class="btn2" data-akce="drobne.zrusitUpravu">Zpět</button>` : html`<span></span>`}<button type="submit">${n ? 'Uložit' : 'Zapnout Drobné'}</button></div></form>`;
 }
 
@@ -49,8 +49,9 @@ function render(ctx) {
     <div class="num" style="font-size:26px">${kc2(v.hodnotaFondu)}</div>
     <div class="muted small">${v.stav ? 'zadáno ' + kc2(v.stav.hodnota) + ' k ' + datum(v.stav.datum) : 'zatím nezadaná částka'}${v.prevodyPoStavu ? ' + převedeno ' + kc(v.prevodyPoStavu) : ''}</div>
     ${strada(v)}
+    ${v.n.start ? html`<div class="muted small">z toho zadáno při nastavení ${kc2(v.n.start)}</div>` : ''}
     <div class="kv">
-      <div><span class="muted">Odloženo od ${datum(v.n.od)}</span><span class="num">${kc2(v.odlozenoCelkem)}</span></div>
+      <div><span class="muted">Odloženo od nastavení</span><span class="num">${kc2(v.odlozenoCelkem)}</span></div>
       <div><span class="muted">Převodů do fondu</span><span class="num">${v.prevody.length}× ${kc(v.n.prah)}</span></div>
       <div><span class="muted">Účet</span><span>${(ctx.data('ucty').find((u) => u.id === (v.n.ucet_id || ctx.cfg.ucet_vyplaty)) || {}).nazev || '–'}</span></div>
     </div>
@@ -105,11 +106,11 @@ export default {
     'drobne.zrusitUpravu': (ctx) => { ctx.ui.drobneUprava = false; },
     'drobne.nastavit': async (ctx, el, f, app) => {
       const s = app.store;
-      const od = String(f.od || ctx.dnes);
-      if (!jeDatum(od) || od > ctx.dnes) throw new Error('Vyber platný den, od kdy se má počítat.');
+      const od = ctx.dnes;
+      const v = ctx.drobne();
       if (!f.ucet_id) throw new Error('Vyber účet, ze kterého se platí kartou.');
       const start = f.start === undefined || String(f.start).trim() === '' ? 0 : cislo(f.start);
-      if (!Number.isFinite(start) || start < 0 || start >= PRAH) throw new Error('„Teď se střádá“ musí být číslo od 0 do ' + (PRAH - 1) + ' Kč.');
+      if (!Number.isFinite(start) || start < 0 || start >= PRAH) throw new Error('„Nastřádáno teď“ musí být číslo od 0 do ' + (PRAH - 1) + ' Kč.');
       let id = f.investice_id;
       if (!id) {
         const nazev = String(f.nazev || '').trim() || FOND_VYCHOZI;
@@ -118,8 +119,11 @@ export default {
         const i = await s.pridej('investice', { nazev, instituce: 'ČSOB', od, aktivni: true, poznamka: 'ČSOB Drobné' });
         id = i.id;
         await s.pridej('investice_historie', { datum: od, investice_id: id, hodnota: h });
+      } else if (v && v.n.investice_id === id && v.prevodyPoStavu) {
+        // převody do fondu spočítané před novým uložením se zapíšou do částky fondu, aby se neztratily
+        await s.pridej('investice_historie', { datum: od, investice_id: id, hodnota: v.hodnotaFondu });
       }
-      await s.nastavVice({ drobne: { od, ucet_id: f.ucet_id, investice_id: id, krok: KROK, prah: PRAH, start } });
+      await s.nastavVice({ drobne: { od, ucet_id: f.ucet_id, investice_id: id, krok: KROK, prah: PRAH, start, nastaveno: casZapisu() } });
       ctx.ui.drobneUprava = false;
       ctx.zprava('Drobné jsou nastavené.');
     },

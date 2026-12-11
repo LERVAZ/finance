@@ -166,14 +166,20 @@ export function renderNastaveni(ctx, app) {
     <p class="small">Verze aplikace <b>${VERZE}</b> z ${datum(DATUM_VERZE)}${app.novaVerze ? html` · <b class="pos">k dispozici je ${app.novaVerze.verze}</b>` : ''}</p>
     <div class="hbtns">${app.novaVerze ? html`<button type="button" data-akce="app.aktualizovat">Aktualizovat na ${app.novaVerze.verze}</button>` : html`<button type="button" class="btn2" data-akce="app.kontrolaVerze">Zkontrolovat aktualizace</button>`}</div>
     ${!demo ? html`<h3>Zálohy tabulky</h3>
-    <p class="muted small">Aplikace sama uloží kopii tvé tabulky na Disk při první práci s každou novou verzí a před každou změnou struktury tabulky. Ponechává posledních 10 záloh, starší přesune do koše na Disku (tam jsou ještě 30 dní).</p>
+    <p class="muted small">Aplikace sama uloží kopii tvé tabulky na Disk při první práci s každou novou verzí a před každou změnou struktury tabulky. Ponechává posledních 10 automatických záloh, starší přesune do koše na Disku (tam jsou ještě 30 dní). <b>Ruční zálohy</b> (tlačítko níže) se samy nemažou – ulož si je, když všechno sedí, a kdykoli se k nim můžeš vrátit.</p>
     ${ctx.ui.zalohy ? (ctx.ui.zalohy.length ? html`<div class="mlist">${ctx.ui.zalohy.map((z) => html`<div class="mrow"><span class="d">${new Date(z.createdTime).toLocaleDateString('cs-CZ')}</span>
-        <span class="n">${z.name}${z.appProperties && z.appProperties.verze ? html`<span class="note">verze ${z.appProperties.verze}</span>` : ''}</span>
-        <a class="btn2 slim" href="https://docs.google.com/spreadsheets/d/${z.id}/edit" target="_blank" rel="noopener">Otevřít</a></div>`)}</div>`
+        <span class="n">${z.name}${z.appProperties && z.appProperties.rucni === '1' ? html` <span class="st st-ok">ruční</span>` : ''}${z.appProperties && z.appProperties.verze ? html`<span class="note">verze ${z.appProperties.verze}</span>` : ''}</span>
+        <span class="zal-akce"><a class="btn2 slim" href="https://docs.google.com/spreadsheets/d/${z.id}/edit" target="_blank" rel="noopener">Otevřít</a>
+        <button type="button" class="btn2 slim" data-akce="nastaveni.obnovitVyber" data-id="${z.id}">Vrátit se</button></span></div>
+        ${ctx.ui.obnovit === z.id ? html`<form class="obnova" data-akce="nastaveni.obnovit" autocomplete="off"><input type="hidden" name="id" value="${z.id}">
+          <p class="small"><b>Vrátit tabulku do stavu této zálohy?</b> Všechna data a nastavení se nahradí obsahem zálohy. Současný stav se předtím uloží jako další záloha, takže i návrat jde vrátit.</p>
+          <div class="field"><label for="obP">Pro potvrzení napiš OBNOVIT</label><input id="obP" name="potvrzeni" placeholder="OBNOVIT"></div>
+          <div class="formbar"><button type="button" class="btn2" data-akce="nastaveni.obnovitZrusit">Zrušit</button><button type="submit" class="danger">Vrátit se k záloze</button></div></form>` : ''}`)}</div>`
       : html`<p class="muted small">Zatím žádná záloha.</p>`) : ''}
-    <div class="hbtns">${ctx.ui.zalohy ? '' : html`<button type="button" class="btn2" data-akce="nastaveni.zalohy">Zobrazit zálohy</button>`}
-      <button type="button" class="btn2" data-akce="nastaveni.zalohovat">Zálohovat teď</button></div>
-    <p class="note">Zálohy jsou kopie tabulky na tvém Disku. Když chceš některou použít místo současné, otevři ji a podívej se, jestli je v ní to, co chceš – postup je v návodu (Nastavení → Nápověda).</p>` : ''}`)}
+    ${ctx.ui.zalohy ? '' : html`<div class="hbtns"><button type="button" class="btn2" data-akce="nastaveni.zalohy">Zobrazit zálohy</button></div>`}
+    <form data-akce="nastaveni.zalohovat" autocomplete="off"><div class="field"><label for="zalP">Poznámka k ruční záloze</label><input id="zalP" name="poznamka" maxlength="60" placeholder="např. všechno sedí"></div>
+      <div class="formbar"><span></span><button type="submit" class="btn2">Uložit zálohu teď</button></div></form>
+    <p class="note">Zálohy jsou kopie tabulky na tvém Disku. <b>Vrátit se</b> nahradí obsah tabulky obsahem zálohy (předtím uloží zálohu současného stavu).</p>` : ''}`)}
   <p class="muted small center">Finance ${VERZE} · schéma dat v${c.schema_version || '?'}</p>`;
 }
 
@@ -183,9 +189,21 @@ export const nastaveniAkce = {
   'nastaveni.kontrola': (ctx) => { ctx.ui.kontrola = true; window.scrollTo(0, 0); },
   'nastaveni.zalohy': async (ctx, el, f, app) => { ctx.ui.zalohy = await app.store.zalohy(); },
   'nastaveni.zalohovat': async (ctx, el, f, app) => {
-    await app.store.zalohuj('ručně', VERZE);
+    const pozn = String(f.poznamka || '').replace(/[()\n\r]/g, ' ').trim().slice(0, 60);
+    await app.store.zalohuj(pozn ? 'ručně – ' + pozn : 'ručně', VERZE, 10, { rucni: true });
     ctx.ui.zalohy = await app.store.zalohy();
     ctx.zprava('Záloha je na tvém Disku.');
+  },
+  'nastaveni.obnovitVyber': (ctx, el) => { ctx.ui.obnovit = el.dataset.id; },
+  'nastaveni.obnovitZrusit': (ctx) => { ctx.ui.obnovit = null; },
+  'nastaveni.obnovit': async (ctx, el, f, app) => {
+    if (String(f.potvrzeni || '').trim().toUpperCase() !== 'OBNOVIT') throw new Error('Pro návrat k záloze napiš do políčka slovo OBNOVIT.');
+    const z = (ctx.ui.zalohy || []).find((x) => x.id === f.id);
+    if (!z || !app.store.obnovZeZalohy) throw new Error('Záloha nenalezena, zkus znovu Zobrazit zálohy.');
+    try { await app.store.zalohuj('před návratem k záloze', VERZE, 10, { rucni: true }); } catch (e) { throw new Error('Nepodařilo se uložit zálohu současného stavu, proto se nic nezměnilo. ' + e.message); }
+    await app.store.obnovZeZalohy(z.id);
+    ctx.ui.obnovit = null; ctx.ui.obdobi = ''; ctx.ui.zalohy = await app.store.zalohy();
+    ctx.zprava('Tabulka je vrácená do stavu zálohy z ' + new Date(z.createdTime).toLocaleString('cs-CZ') + '. Předchozí stav je uložený jako záloha.');
   },
   'nastaveni.moduly': async (ctx, el, f, app) => {
     const ids = MODULY.filter((m) => f['m_' + m.id]).map((m) => m.id);

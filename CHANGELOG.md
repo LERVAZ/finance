@@ -1,5 +1,10 @@
 # Co je nového
 
+## 1.12.0 – 12. 12. 2026
+- Zálohy: ruční záloha s poznámkou (Uložit zálohu teď), která se sama nemaže, a u každé zálohy tlačítko Vrátit se – obsah tabulky se vrátí do stavu zálohy (po napsání OBNOVIT, předtím se uloží záloha současného stavu)
+- Drobné: zaokrouhlují se jen platby zapsané po uložení nastavení; pole Nastřádáno teď podle ČSOB Smart, převody do fondu se při novém uložení nastavení neztratí
+- Návod: jak začít znovu od výplaty – nejdřív platby, potom dnešní stavy účtů
+
 ## 1.11.0 – 11. 12. 2026
 - Nastavení → Smazání a vrácení dat: vrátit zápisy od poslední výplaty nebo vybraného dne (nejvýš měsíc zpátky) a smazat všechna data (po napsání SMAZAT); vždy se předtím uloží záloha tabulky
 - Nový modul Fondy – ČSOB Drobné: každý výdaj z účtu se zaokrouhlí na 20 Kč, drobné se hned odečtou z účtu, „Střádá se X / 300 Kč“ a po 300 Kč jdou do fondu; aktuální částku fondu i nastřádané drobné zadáš sám

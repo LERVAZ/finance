@@ -52,7 +52,7 @@ function store() {
   return new PametUloziste({ config: { moduly: ['ucty', 'utraty', 'drobne'], ucet_vyplaty: 'b', vyplata_den: 15 },
     data: { ucty: [{ id: 'b', banka: 'A', nazev: 'Běžný', typ: 'bezny' }], stavy: [{ id: 's', datum: '2026-12-01', ucet_id: 'b', zustatek: 10000 }],
       pohyby: [{ id: 'p1', datum: '2026-12-03', typ: 'Výdaj', castka: 147, ucet_id: 'b', popis: 'Obchod' },
-        { id: 'p2', datum: '2026-12-04', typ: 'Výdaj', castka: 299.73, ucet_id: 'b', popis: 'Fond Částka 0.27 CZK vrácena na účet' }],
+        { id: 'p2', datum: '2026-12-11', typ: 'Výdaj', castka: 299.73, ucet_id: 'b', popis: 'Fond Částka 0.27 CZK vrácena na účet' }],
       investice: [], investice_historie: [] } });
 }
 
@@ -61,20 +61,22 @@ test('nastavení modulu, odečet drobných z účtu a z útrat; investice z výp
   const ui = {};
   const ctx = () => vytvorKontext({ store: s, dnes: '2026-12-11', ui });
   assert.equal(ctx().drobne(), null);
-  await drobneModul.akce['drobne.nastavit'](ctx(), null, { investice_id: '', nazev: 'Fond', hodnota: '1 000', ucet_id: 'b', od: '2026-12-01' }, { store: s });
+  await drobneModul.akce['drobne.nastavit'](ctx(), null, { investice_id: '', nazev: 'Fond', hodnota: '1 000', ucet_id: 'b', start: '0' }, { store: s });
+  // platby zapsané před nastavením se nezaokrouhlují; tahle je zapsaná až po něm
+  s.data.pohyby.push({ id: 'p3', datum: '2026-12-11', zapsano: '2999-01-01 00:00:00', typ: 'Výdaj', castka: 147, ucet_id: 'b', popis: 'Obchod 2' });
   assert.equal(s.data.investice.length, 1);
   assert.equal(s.data.investice_historie[0].hodnota, 1000);
   const c = ctx();
   const v = c.drobne();
   assert.equal(v.nastradano, 13);
   assert.equal(v.hodnotaFondu, 1000);
-  // 10 000 − 147 − 13 (drobné), investice 299,73 se neodečte
-  assert.equal(c.zustatekUctu('b'), 9840);
+  // 10 000 − 147 − 147 − 13 (drobné jen z p3), investice 299,73 se neodečte
+  assert.equal(c.zustatekUctu('b'), 9693);
   const C = c.obdobi(c.aktualniKlic);
   assert.equal(C.drobneSoucet, 13);
   assert.ok(C.kategorie.some((k) => k.nazev === 'Drobné do fondu' && k.castka === 13));
-  assert.equal(C.vydaje, 160);
-  await drobneModul.akce['drobne.hodnota'](c, null, { hodnota: '1200', datum: '2026-12-10' }, { store: s });
+  assert.equal(C.vydaje, 307);
+  await drobneModul.akce['drobne.hodnota'](c, null, { hodnota: '1200', datum: '2026-12-11' }, { store: s });
   assert.equal(ctx().drobne().hodnotaFondu, 1200);
 });
 
@@ -102,4 +104,16 @@ test('import: ručně zapsaný výdaj se pozná i při zaúčtování o 4 dny po
   const exp = { radky: [{ datum: '2026-12-05', castka: -50, popis: 'Pekárna', txId: 'x1' }, { datum: '2026-12-05', castka: -50, popis: 'Pekárna', txId: 'x2' }, { datum: '2026-12-05', castka: -50, popis: 'Pekárna', txId: 'x3' }] };
   const n = navrhImportu({ exp, ucetId: 'b', pohyby, cfg: {} });
   assert.deepEqual(n.polozky.map((p) => p.vybrano), [false, false, true]);
+});
+
+test('platby zapsané před uložením nastavení se nezaokrouhlují (už jsou ve stavu ze Smartu)', () => {
+  const c2 = { ...cfg, drobne: { ...cfg.drobne, od: '2026-12-12', nastaveno: '2026-12-12 10:00:00', start: 100 } };
+  const pohyby = [
+    { id: 'a', datum: '2026-12-12', zapsano: '2026-12-12 09:00:00', typ: 'Výdaj', castka: 105, ucet_id: 'b' },
+    { id: 'b', datum: '2026-12-10', zapsano: '2026-12-12 11:00:00', typ: 'Výdaj', castka: 105, ucet_id: 'b' },
+    { id: 'c', datum: '2026-12-12', zapsano: '2026-12-12 11:00:00', typ: 'Výdaj', castka: 105, ucet_id: 'b' }
+  ];
+  const v = vypoctiDrobne({ pohyby, historie: [], cfg: c2, dnes: '2026-12-31' });
+  assert.deepEqual(v.drobne.map((d) => d.pohyb_id), ['c']);
+  assert.equal(v.nastradano, 115);
 });
