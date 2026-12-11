@@ -6,6 +6,7 @@ import { prehledUctu } from './vypocty/ucty.js';
 import { vypoctiZustatky } from './vypocty/zustatky.js';
 import { pridejDny } from './vypocty/datumy.js';
 import { zapnute } from './moduly/registr.js';
+import { vypoctiDrobne, jeInvesticeDrobnych } from './vypocty/drobne.js';
 
 export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd = () => true, prejdi = () => {} }) {
   const s = store;
@@ -42,12 +43,17 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
       const i = z.indexOf('Výplata');
       return i < 0 ? [...dalsi, ...z] : [...z.slice(0, i + 1), ...dalsi, ...z.slice(i + 1)];
     },
+    /** ČSOB Drobné (modul Fondy): výpočet k dnešku, nebo null, když modul není zapnutý nebo nastavený. */
+    drobne: () => (cache.dr !== undefined ? cache.dr : (cache.dr = ids.includes('drobne') ? vypoctiDrobne({ pohyby: ctx.data('pohyby'), historie: ctx.data('investice_historie'), cfg, dnes }) : null)),
+    /** Investice Drobných z výpisu – nepočítá se (drobné jsou odečtené po kouskách). */
+    vynechatPohyb: () => { const v = ctx.drobne(); return v ? (p) => p.typ === 'Výdaj' && p.datum >= v.n.od && jeInvesticeDrobnych(p) : null; },
     /** Zůstatky dopočítané od posledního zadaného stavu k datu (Map id → { zustatek, kotva, zmeny, dorovnano }). */
     zustatky: (kDatu = dnes) => cache['z' + kDatu] || (cache['z' + kDatu] = vypoctiZustatky({
       ucty: ctx.data('ucty').filter((u) => u.id), stavy: ctx.data('stavy'),
       pohyby: ids.includes('utraty') ? ctx.data('pohyby') : [],
       trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : [],
       dluhopisy: ids.includes('dluhopis') ? ctx.data('dluhopisy') : [], dluhopisVynosy: ctx.data('dluhopis_vynosy'),
+      drobne: ctx.drobne() ? ctx.drobne().drobne : [], vynechat: ctx.vynechatPohyb(),
       cfg: ctx.cfgVypocty(), dnes: kDatu })),
     /** Zůstatek účtu k datu (dopočítaný, nebo poslední zadaný stav), nebo null. */
     zustatekUctu: (id, kDatu = dnes) => { const v = ctx.zustatky(kDatu).get(id); return v && v.kotva ? v.zustatek : null; },
@@ -57,6 +63,7 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
       klic, vyplataDen: ctx.kalendar(), dnes,
       trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : null,
       pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: ctx.vyplataCastka(), dalsiVyplaty: ctx.dalsiVyplaty(),
+      drobne: ctx.drobne() ? ctx.drobne().drobne : [], vynechat: ctx.vynechatPohyb(),
       zustatekBezneho: cfg.ucet_vyplaty ? (d) => ctx.zustatekUctu(cfg.ucet_vyplaty, d) : null })),
     zprava, potvrd, prejdi
   };

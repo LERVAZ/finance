@@ -275,3 +275,7 @@ textarea.struktura { width: 100%; font: 12px/1.4 'IBM Plex Mono', monospace; bac
 /* Nastavení: další výplaty (druhá práce) */
 .dv-radek { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
 .dv-radek .dv-akce { justify-content: flex-end; align-self: end; }
+/* Nastavení: nevratné akce */
+button.danger { background: var(--c-red); color: #fff; }
+button.danger:hover { filter: brightness(1.1); }
+.card form + form { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; }

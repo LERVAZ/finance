@@ -84,7 +84,7 @@ export function ukazkovaData(dnes) {
   const kDatu = iso(...rozloz(pridejMesice(dnes.slice(0, 8) + '01', -1)).slice(0, 2), 28);
   return {
     config: { schema_version: VERZE_SCHEMATU, vyplata_den: VD, vyplata_castka: 38500, ucet_vyplaty: 'a1', ucet_sporici: 'a2', dokonceno: true,
-      moduly: ['ucty', 'utraty', 'trvale', 'rocni', 'zdroje', 'investice', 'dluhopis', 'hypoteka', 'stavebko', 'pojisteni', 'majetek', 'dane', 'archiv'],
+      moduly: ['ucty', 'utraty', 'trvale', 'rocni', 'zdroje', 'investice', 'drobne', 'dluhopis', 'hypoteka', 'stavebko', 'pojisteni', 'majetek', 'dane', 'archiv'],
       dane_penzijni_rocne: 18000 },
     data: {
       _config: [], ucty, stavy, trvale_platby, pohyby, investice, investice_historie, historie,

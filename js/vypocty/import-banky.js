@@ -3,6 +3,7 @@
 import { rozloz } from './datumy.js';
 import { jeVydaj } from './utraty.js';
 import { jeVyplata, platiOd } from './obdobi.js';
+import { nastaveniDrobnych } from './drobne.js';
 
 const VYPLATA = 'Výplata';
 /**
@@ -160,10 +161,16 @@ export function navrhImportu({ exp, ucetId = '', pohyby = [], trvale = [], ucty 
       kategorie: prichozi ? kategoriePrijmu({ ...r, castka: c }, pohyby, cfg, katPrijmu) : kategorieZBanky(r.kategorieBanky, kategorie), vybrano: true, duvod: '', txId: r.txId,
       protistrana: r.protistrana, protiucet: r.protiucet, operace: r.operace, kategorieBanky: r.kategorieBanky, trvalyPrikaz: r.trvalyPrikaz, ucetCil: '' };
     if (r.txId && tx.has(r.txId)) return { ...p, vybrano: false, duvod: 'už naimportováno' };
-    // ručně zapsaná stejná platba (stejný den ±1, stejná částka a směr)
-    const rucni = pohyby.find((x) => !pouzite.has(x.id) && !x.banka_tx_id && Math.abs(Number(x.castka) || 0) === c
+    // investice ČSOB Drobné: drobné aplikace odečítá po kouskách (modul Fondy), platba by se počítala dvakrát
+    const dr = nastaveniDrobnych(cfg);
+    if (dr && !prichozi && /drobn/i.test(r.operace || '') && r.datum >= dr.od) return { ...p, vybrano: false, duvod: 'ČSOB Drobné (počítá se samo v modulu Fondy)' };
+    // ručně zapsaná stejná platba (stejná částka a směr; příjem ±1 den, výdaj ±5 dní – karta se zaúčtuje později)
+    //   (banka má datum zaúčtování, to bývá stejné nebo pozdější než den platby); bere se nejbližší
+    const rozdil = (x) => (new Date(r.datum) - new Date(x.datum)) / 864e5;
+    const rucni = pohyby.filter((x) => !pouzite.has(x.id) && !x.banka_tx_id && Math.abs(Number(x.castka) || 0) === c
       && (x.typ === 'Příjem') === prichozi && x.typ !== 'Na spořicí' && (!x.ucet_id || !ucetId || x.ucet_id === ucetId)
-      && Math.abs((new Date(x.datum) - new Date(r.datum)) / 864e5) <= 1);
+      && rozdil(x) >= -1 && rozdil(x) <= (prichozi ? 1 : 5))
+      .sort((x, y) => Math.abs(rozdil(x)) - Math.abs(rozdil(y)))[0];
     if (rucni) { pouzite.add(rucni.id); return { ...p, vybrano: false, duvod: 'už zapsané ručně' }; }
     // převod mezi vlastními účty
     const vl = r.protiucet && vlastni.find((u) => stejneCislo(cisloZNapojeni(u), r.protiucet));

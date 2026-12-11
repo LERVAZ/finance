@@ -8,6 +8,8 @@ import { doplnky } from './doplnky.js';
 import * as auth from './auth.js';
 import { VERZE, DATUM_VERZE } from './verze.js';
 import { datum } from './texty.js';
+import { TABULKY } from './schema.js';
+import { pridejMesice } from './vypocty/datumy.js';
 
 /** Další výplaty (druhá práce): název, nejzazší den, obvyklá částka. Uloží se tlačítkem Uložit spolu s hlavní výplatou. */
 function dalsiVyplatyForm(ctx) {
@@ -47,6 +49,57 @@ function dalsiVyplatyZFormulare(f) {
   return out;
 }
 
+/* ---------- smazání a vrácení dat ---------- */
+
+/** Listy s daty (vše kromě nastavení). */
+const LISTY_DAT = Object.keys(TABULKY).filter((t) => t !== '_config');
+
+/** Odkdy se maže při „vrátit zápisy“: { od, volba, nejdrive } podle výběru v ctx.ui.vrat. */
+function vraceniOd(ctx) {
+  const pv = ctx.posledniVyplata();
+  const nejdrive = pridejMesice(ctx.dnes, -1);
+  const v = ctx.ui.vrat || {};
+  const volba = v.volba || (pv ? 'vyplata' : 'datum');
+  const od = volba === 'vyplata' && pv ? pv.datum : (v.od || ctx.dnes);
+  return { od, volba, nejdrive, pv };
+}
+
+/** Co „vrátit zápisy od data“ smaže: platby a zadané stavy s datem od `od` (včetně). */
+export function coSmazatOd({ pohyby = [], stavy = [], od }) {
+  const d = (x) => String(x.datum || '').slice(0, 10);
+  return { pohyby: pohyby.filter((p) => p.id && d(p) >= od), stavy: stavy.filter((s) => s.id && d(s) >= od) };
+}
+
+function mazaniForm(ctx) {
+  const { od, volba, nejdrive, pv } = vraceniOd(ctx);
+  const co = coSmazatOd({ pohyby: ctx.data('pohyby'), stavy: ctx.data('stavy'), od });
+  return html`<section class="card c-red"><h2>Smazání a vrácení dat</h2>
+    <form data-akce="nastaveni.vratit" autocomplete="off">
+      <h3>Vrátit zápisy k datu</h3>
+      <p class="muted small">Smaže platby a zadané stavy účtů s datem od vybraného dne dál (včetně). Trvalé platby, účty a nastavení zůstanou. Pak je můžeš zapsat znovu nebo nahrát z banky.</p>
+      <div class="form">
+        <div class="field"><label for="vrV">Smazat od</label><select id="vrV" name="volba" data-zmena="nastaveni.vratVolba">
+          ${pv ? html`<option value="vyplata" ${volba === 'vyplata' ? 'selected' : ''}>poslední výplaty (${datum(pv.datum)})</option>` : ''}
+          <option value="datum" ${volba === 'datum' ? 'selected' : ''}>vybraného dne…</option></select></div>
+        ${volba === 'datum' ? html`<div class="field"><label for="vrD">Den (nejvýš měsíc zpátky)</label><input id="vrD" name="od" type="date" min="${nejdrive}" max="${ctx.dnes}" value="${od}" data-zmena="nastaveni.vratOd"></div>` : ''}
+      </div>
+      <p class="note">Smaže se: <b>${co.pohyby.length}</b> plateb a <b>${co.stavy.length}</b> stavů účtů s datem od ${datum(od)}.</p>
+      <div class="formbar"><span></span><button type="submit" class="btn2" ${co.pohyby.length || co.stavy.length ? '' : 'disabled'}>Vrátit zápisy</button></div>
+    </form>
+    <form data-akce="nastaveni.smazatVse" autocomplete="off">
+      <h3>Smazat všechna data</h3>
+      <p class="muted small">Smaže účty, platby, stavy, trvalé a roční platby, investice a všechno ostatní. Nastavení (moduly, výplata, kategorie) zůstane, jen se zruší výběr účtu výplaty, spořicího účtu a Drobných. Předtím se uloží záloha tabulky na Disk.</p>
+      <div class="field"><label for="smP">Pro potvrzení napiš SMAZAT</label><input id="smP" name="potvrzeni" autocomplete="off" placeholder="SMAZAT"></div>
+      <div class="formbar"><span></span><button type="submit" class="danger">Smazat všechna data</button></div>
+    </form></section>`;
+}
+
+/** Záloha tabulky před mazáním (jen Google tabulka; ukázka nemá Disk). */
+async function zalohaPredMazanim(store, duvod) {
+  if (!store.zalohuj || store.druh !== 'sheets') return;
+  try { await store.zalohuj(duvod, store.verzeAplikace); } catch (e) { throw new Error('Nepodařilo se udělat zálohu tabulky, proto se nic nesmazalo. ' + e.message); }
+}
+
 export function renderNastaveni(ctx, app) {
   if (ctx.ui.kontrola) return renderKontroly(app.store, 'nastaveni');
   if (ctx.ui.napoveda) return html`<div class="hbtns"><button type="button" class="btn2 slim" data-akce="nastaveni.napovedaZpet">← Zpět do nastavení</button></div>
@@ -84,6 +137,7 @@ export function renderNastaveni(ctx, app) {
     <p class="note">Trvalé platby z účtu výplaty se v útratách odečítají od výplaty. Převod „na spořicí“ jde na hlavní spořicí účet a když by účet výplaty šel do mínusu, zbytek se vezme z něj.</p>
     <div class="formbar"><span></span><button type="submit">Uložit</button></div>
   </form>` : ''}
+  ${mazaniForm(ctx)}
   ${!demo && doplnky.import ? karta('', 'Import ze staré tabulky', html`<p class="muted small">Jednorázový převod dat ze staré Google tabulky. Stará tabulka se jen čte, nic se v ní nezmění.</p>
     <div class="hbtns"><button type="button" class="btn2" data-akce="import.otevrit">Importovat ze staré tabulky</button></div>`) : ''}
   ${karta('', 'Nápověda', html`<p class="muted small">Návod krok za krokem: instalace na plochu, přihlášení, zápis plateb, zámek, časté potíže.</p>
@@ -164,6 +218,33 @@ export const nastaveniAkce = {
     ctx.zprava('Uloženo.');
   },
   'nastaveni.dvPridat': (ctx) => { ctx.ui.dvNova = true; },
+  'nastaveni.vratVolba': (ctx, el) => { ctx.ui.vrat = { ...(ctx.ui.vrat || {}), volba: el.value }; },
+  'nastaveni.vratOd': (ctx, el) => { ctx.ui.vrat = { ...(ctx.ui.vrat || {}), volba: 'datum', od: el.value }; },
+  'nastaveni.vratit': async (ctx, el, f, app) => {
+    const { od, volba, nejdrive } = vraceniOd(ctx);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(od)) throw new Error('Vyber den, od kterého se má mazat.');
+    if (volba === 'datum' && od < nejdrive) throw new Error('Vrátit jde nejvýš o měsíc zpátky (od ' + datum(nejdrive) + ').');
+    const co = coSmazatOd({ pohyby: ctx.data('pohyby'), stavy: ctx.data('stavy'), od });
+    if (!co.pohyby.length && !co.stavy.length) throw new Error('Od ' + datum(od) + ' není nic zapsané.');
+    if (!ctx.potvrd('Smazat ' + co.pohyby.length + ' plateb a ' + co.stavy.length + ' stavů účtů s datem od ' + datum(od) + '?\n\n'
+      + (co.stavy.length ? 'Zůstatky účtů se pak budou počítat od dřívějšího zadaného stavu (případně ho zadej znovu). ' : '')
+      + 'Předtím se uloží záloha tabulky.')) return false;
+    await zalohaPredMazanim(app.store, 'před vrácením zápisů od ' + od);
+    if (co.pohyby.length) await app.store.smazVice('pohyby', co.pohyby.map((p) => p.id));
+    if (co.stavy.length) await app.store.smazVice('stavy', co.stavy.map((s) => s.id));
+    ctx.ui.vrat = null;
+    ctx.zprava('Smazáno ' + co.pohyby.length + ' plateb a ' + co.stavy.length + ' stavů od ' + datum(od) + '. Záloha je na Disku.');
+  },
+  'nastaveni.smazatVse': async (ctx, el, f, app) => {
+    if (String(f.potvrzeni || '').trim().toUpperCase() !== 'SMAZAT') throw new Error('Pro smazání všech dat napiš do políčka slovo SMAZAT.');
+    if (!ctx.potvrd('Opravdu smazat VŠECHNA data (účty, platby, stavy, trvalé platby, investice…)? Nastavení zůstane. Předtím se uloží záloha tabulky na Disk.')) return false;
+    await zalohaPredMazanim(app.store, 'před smazáním všech dat');
+    await app.store.vyprazdni(LISTY_DAT);
+    // odkazy na smazané účty a fond
+    await app.store.nastavVice({ ucet_vyplaty: '', ucet_sporici: '', drobne: '' });
+    ctx.ui.vrat = null; ctx.ui.obdobi = '';
+    ctx.zprava('Všechna data smazána. Záloha je na Disku (Nastavení → Verze a zálohy).');
+  },
   'nastaveni.dvOdebrat': async (ctx, el, f, app) => {
     const i = Number(el.dataset.hodnota);
     const stare = Array.isArray(ctx.cfg.dalsi_vyplaty) ? ctx.cfg.dalsi_vyplaty : [];

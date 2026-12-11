@@ -7,6 +7,7 @@
    - pohyby: Příjem +, Výdaj − (z vybraného účtu, jinak z účtu výplaty), Na spořicí (běžný → spořicí),
      starší typy Ze spořicího (spořicí −) a Převod ze spořicího (spořicí → běžný),
    - trvalé platby v jejich den (Výdaj / Investice −, Příjem +, Převod z účtu na účet),
+   - ČSOB Drobné: zaokrouhlení plateb na 20 Kč (−), samotná investice Drobných z výpisu se nepočítá,
    - výnosy dluhopisů na účet výnosu (zapsaný výnos, jinak plánovaný),
    - dorovnání: když by účet výplaty skončil den v mínusu, chybějící částka se vezme ze spořicího účtu.
 
@@ -91,7 +92,7 @@ function zmenyTrvale(t) {
  * vstup: { ucty, stavy, pohyby, trvale, dluhopisy, dluhopisVynosy, cfg, dnes }
  * vrací Map id → { zustatek, kotva, zmeny: [{ datum, popis, castka, druh }], dorovnano }
  */
-export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [], dluhopisy = [], dluhopisVynosy = [], cfg = {}, dnes }) {
+export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [], dluhopisy = [], dluhopisVynosy = [], drobne = [], vynechat = null, cfg = {}, dnes }) {
   const vysl = new Map();
   for (const u of ucty) {
     const k = kotva(stavy, u.id, dnes);
@@ -111,7 +112,7 @@ export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [
 
   const udalosti = [];
   for (const p of pohyby) {
-    if (!p.datum || p.datum < od || p.datum > dnes) continue;
+    if (!p.datum || p.datum < od || p.datum > dnes || (vynechat && vynechat(p))) continue;
     zmenyPohybu(p, cfg).forEach((z) => udalosti.push({ datum: p.datum, zapsano: p.zapsano || '', ...z, popis: p.popis || p.typ, druh: 'pohyb' }));
   }
   for (const t of trvale) {
@@ -119,6 +120,11 @@ export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [
     // výplata se počítá ze zapsaného příjmu (pohyby), ne z trvalé platby – jinak by byla dvakrát
     if (t.typ === 'Příjem' && jeVyplata({ typ: 'Příjem', datum: 'x', popis: t.nazev, castka: t.castka }, cfg.vyplata_castka)) continue;
     dnyMezi(Number(t.den), od, dnes).filter((d) => platiOd(t, d)).forEach((d) => zmenyTrvale(t).forEach((z) => udalosti.push({ datum: d, ...z, popis: t.nazev, druh: 'trvala' })));
+  }
+  // ČSOB Drobné: zaokrouhlení plateb se z účtu odečítá hned (střádá se bokem v modulu Fondy)
+  for (const d of drobne) {
+    if (!d.datum || d.datum < od || d.datum > dnes) continue;
+    udalosti.push({ datum: d.datum, zapsano: d.zapsano || '', ucet_id: d.ucet_id, castka: -d.odlozeno, popis: 'Drobné do fondu (' + d.popis + ')', druh: 'drobne' });
   }
   vynosyDluhopisu({ dluhopisy, vynosy: dluhopisVynosy, trvale, od, doDatum: dnes })
     .forEach((v) => udalosti.push({ datum: v.datum, ucet_id: v.ucet_id, castka: v.castka, popis: v.popis, druh: 'vynos' }));

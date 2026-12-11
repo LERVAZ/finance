@@ -5,7 +5,9 @@ import { souhrnInvestice, portfolio } from '../vypocty/investice.js';
 import { cary, sloupce, cv, PALETA } from '../grafy.js';
 import { popisMesice } from '../zalozky.js';
 
-export const souhrny = (ctx) => ctx.pamet.inv || (ctx.pamet.inv = ctx.data('investice').filter((i) => i.aktivni !== false && i.id)
+// fond ČSOB Drobných ukazuje modul Fondy (s převody po 300 Kč), tady by byl dvakrát
+const fondDrobnych = (ctx) => { const v = ctx.drobne && ctx.drobne(); return v ? v.n.investice_id : ''; };
+export const souhrny = (ctx) => ctx.pamet.inv || (ctx.pamet.inv = ctx.data('investice').filter((i) => i.aktivni !== false && i.id && i.id !== fondDrobnych(ctx))
   .sort((a, b) => (Number(a.poradi) || 0) - (Number(b.poradi) || 0)).map((i) => souhrnInvestice(i, ctx.data('investice_historie'), ctx.dnes)));
 const pf = (ctx) => ctx.pamet.pf || (ctx.pamet.pf = portfolio(souhrny(ctx).filter((s) => s.rada.length)));
 const ziskText = (s) => (s.zisk === null ? '' : sk(s.zisk) + (s.ziskPct === null ? '' : ' · ' + pct(s.ziskPct, 1, true)));

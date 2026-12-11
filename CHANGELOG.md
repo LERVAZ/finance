@@ -1,5 +1,10 @@
 # Co je nového
 
+## 1.11.0 – 11. 12. 2026
+- Nastavení → Smazání a vrácení dat: vrátit zápisy od poslední výplaty nebo vybraného dne (nejvýš měsíc zpátky) a smazat všechna data (po napsání SMAZAT); vždy se předtím uloží záloha tabulky
+- Nový modul Fondy – ČSOB Drobné: každý výdaj z účtu se zaokrouhlí na 20 Kč, drobné se hned odečtou z účtu, „Střádá se X / 300 Kč“ a po 300 Kč jdou do fondu; aktuální částku fondu i nastřádané drobné zadáš sám
+- Import z banky: platba ČSOB Drobné se nepočítá podruhé; ručně zapsaný výdaj se pozná, i když ho banka zaúčtuje až o několik dní později (do 5 dní)
+
 ## 1.10.0 – 7. 12. 2026
 - Nejzazší den hlavní výplaty v Nastavení – dřív zapsaná výplata začne nové období
 - Další výplaty (druhá práce): kategorie „Výplata – název“, odhad, součet i rozpis po výplatách

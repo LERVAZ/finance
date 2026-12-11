@@ -270,6 +270,14 @@ export class SheetsUloziste {
     return radky.length;
   }
 
+  /** Vymaže všechna data v listech (hlavička i nastavení v _config zůstanou). */
+  async vyprazdni(tabs) {
+    const t = tabs.filter((x) => x !== '_config' && x in this.sheetIds);
+    if (t.length) await volej(this.token, SHEETS + '/' + this.id + '/values:batchClear', { method: 'POST', body: { ranges: t.map((x) => q(x) + '!A2:ZZ') } });
+    await this.nacti();
+    return t.length;
+  }
+
   async nastav(klic, hodnota) { return this.nastavVice({ [klic]: hodnota }); }
 
   /** Zapíše hodnoty do listu _config (existující klíč přepíše, nový přidá). */

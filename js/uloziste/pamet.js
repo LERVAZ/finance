@@ -41,6 +41,7 @@ export class PametUloziste {
     this.data[tab] = (this.data[tab] || []).filter((x) => !chci.has(String(x.id)));
     return pred - this.data[tab].length;
   }
+  async vyprazdni(tabs) { let n = 0; for (const t of tabs) if (t !== '_config' && this.data[t]) { this.data[t] = []; n++; } return n; }
   async nastav(klic, hodnota) { this.config[klic] = hodnota; }
   async nastavVice(obj) { Object.assign(this.config, obj); }
   odkaz() { return null; }

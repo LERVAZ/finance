@@ -124,6 +124,19 @@ Kategorie, které se nabízejí při zápisu platby, si upravíš v **Nastavení
 
 V **Zápis → Stavy** jednou za čas (třeba na konci měsíce) přepiš hodnoty investic a podle potřeby i zůstatky účtů, aby seděly s bankou. Z nich se počítá změna za měsíc a zisk.
 
+### Fondy – ČSOB Drobné
+
+Pro službu ČSOB Drobné (zaokrouhlování plateb do fondu). Zapni modul **Fondy – ČSOB Drobné** v Nastavení → Moduly a pak otevři **Plány → Fondy**:
+
+1. Vyber **+ nový fond…**, nech název (např. ČSOB Velmi opatrný zodpovědný) a zadej **aktuální částku ve fondu**.
+2. Vyber **účet**, ze kterého platíš kartou, do **Teď se střádá** opiš, kolik je v ČSOB Smart nastřádáno (např. 185), a vyber den, **od kdy se má počítat**. Klepni na **Zapnout Drobné**.
+
+Od toho dne se každý výdaj z účtu zaokrouhlí nahoru na celých 20 Kč (trvalé platby, převody a příjmy ne). Rozdíl se **hned odečte z účtu** a v Útratách je jako kategorie „Drobné do fondu“. V modulu vidíš **Střádá se X / 300 Kč**. Jakmile se nastřádá 300 Kč, přidá se 300 Kč do fondu a zbytek se střádá dál.
+
+- Částku ve fondu občas přepiš podle ČSOB Smart (**Přepsat aktuální částku**, nebo Zápis → Stavy). Od toho dne se převody přičítají k nové částce.
+- Platba „ČSOB Drobné“ z výpisu banky se při importu nenabízí a ručně zapsaná se nepočítá – drobné jsou už odečtené po kouskách.
+- Výpočet je odhad podle zapsaných plateb. Banka zaokrouhluje jen platby kartou, takže se může trochu lišit.
+
 ### Rozložení dlaždic
 
 Na Přehledu, Účtech, Útratách i Plánech klikni na **Upravit rozložení**. Dlaždice pak můžeš přetahovat za úchyt **⠿**, měnit jim velikost za roh **◢** a skrýt je křížkem. Nakonec klikni na **Hotovo**.
@@ -155,9 +168,9 @@ Zatím umí **ČSOB**. Soubor si stáhneš na počítači: přihlas se do intern
 1. V aplikaci otevři **Zápis → Import z banky** a vyber stažený soubor. Soubor se přečte jen v tvém zařízení a nikam se neposílá.
 2. Ukáže se **náhled**. Nic se zatím neukládá.
 3. V poli **Účet v aplikaci** vyber, kam platby patří, nebo **+ Založit nový účet** (banka se předvyplní). Aplikace si zapamatuje číslo účtu a příště účet vybere sama.
-4. Projdi platby. U výdajů můžeš změnit kategorii (kategorie banky se převedou na tvoje). U **příjmů** vyber, jestli je to **Výplata** (od zaměstnavatele), nebo jiný příjem (dar, prodej…). Stačí to u jedné platby – stejný příjem z dalších měsíců se přepne s ní. Předem **odškrtnuté** jsou platby, které už v aplikaci máš (dřív naimportované nebo ručně zapsané se stejným dnem a částkou), trvalé platby, které aplikace počítá sama, a převody mezi tvými účty. Důvod je napsaný u každé.
+4. Projdi platby. U výdajů můžeš změnit kategorii (kategorie banky se převedou na tvoje). U **příjmů** vyber, jestli je to **Výplata** (od zaměstnavatele), nebo jiný příjem (dar, prodej…). Stačí to u jedné platby – stejný příjem z dalších měsíců se přepne s ní. Předem **odškrtnuté** jsou platby, které už v aplikaci máš (dřív naimportované nebo ručně zapsané se stejnou částkou – výdaj až 5 dní před zaúčtováním v bance, protože platby kartou banka zaúčtuje později), trvalé platby, které aplikace počítá sama, a převody mezi tvými účty. Důvod je napsaný u každé.
 5. **Návrh trvalých plateb:** trvalé příkazy, inkasa a platby, které se opakují každý měsíc, můžeš zaškrtnout a uloží se jako trvalé platby. Jejich jednotlivé platby se pak nezapíšou, aby se nepočítaly dvakrát.
-6. Nech zaškrtnuté **Uložit zůstatek z banky** – zůstatek účtu pak sedí přesně s bankou a dál se od něj počítá.
+6. Nech zaškrtnuté **Uložit zůstatek z banky** – zůstatek účtu pak sedí přesně s bankou a dál se od něj počítá. Výpis obsahuje jen **zaúčtované** platby – platby kartou, které banka teprve blokuje, v něm (ani v zůstatku) nejsou. Zapiš je ručně, nebo se natáhnou s dalším výpisem.
 7. Klikni na **Uložit** a potvrď.
 
 Stejný soubor (nebo překrývající se období) můžeš nahrát znovu – co už je uložené, se znovu nezapíše.
@@ -173,6 +186,15 @@ Kdo měl verzi 1.3.0 a zapnul v ní modul Napojení na banku, má v tabulce prá
 - Když vyjde nová verze, aplikace ukáže dole lištu **„Je k dispozici nová verze“**. Klikni na **Aktualizovat**.
 - Při každé nové verzi a před každou změnou struktury tabulky aplikace sama uloží **kopii tabulky** na tvůj Disk (posledních 10). Najdeš je v **Nastavení → Verze a zálohy → Zobrazit zálohy**.
 - Záložní kopii můžeš otevřít v Google tabulkách a údaje z ní zkopírovat zpět. Když chceš celou zálohu použít místo současné tabulky, napiš provozovateli.
+
+### Smazání a vrácení dat
+
+V **Nastavení → Smazání a vrácení dat**:
+
+- **Vrátit zápisy k datu** – smaže platby a zadané stavy účtů s datem od vybraného dne dál (včetně). V poli **Smazat od** vyber **poslední výplatu**, nebo **vybraný den** (nejvýš měsíc zpátky). Aplikace napíše, kolik toho smaže, a před smazáním se zeptá. Trvalé platby, účty a nastavení zůstanou. Pak můžeš platby zapsat znovu nebo je znovu nahrát z banky.
+- **Smazat všechna data** – smaže účty, platby, stavy, trvalé a roční platby, investice a vše ostatní. Nastavení (moduly, výplata, kategorie) zůstane, jen se zruší výběr účtu výplaty, spořicího účtu a Drobných (účty jsou smazané) – po novém založení účtů je vyber znovu v Nastavení. Pro jistotu musíš do políčka napsat slovo **SMAZAT**.
+
+Před každým smazáním se uloží záloha tabulky na Disk (viz výše), takže se k datům dá vrátit.
 
 ## 8. Časté potíže
 
