@@ -1,5 +1,8 @@
 # Co je nového
 
+## 1.12.1 – 12. 12. 2026
+- Seznamy plateb: při stejném datu je nahoře později zapsaná platba
+
 ## 1.12.0 – 12. 12. 2026
 - Zálohy: ruční záloha s poznámkou (Uložit zálohu teď), která se sama nemaže, a u každé zálohy tlačítko Vrátit se – obsah tabulky se vrátí do stavu zálohy (po napsání OBNOVIT, předtím se uloží záloha současného stavu)
 - Drobné: zaokrouhlují se jen platby zapsané po uložení nastavení; pole Nastřádáno teď podle ČSOB Smart, převody do fondu se při novém uložení nastavení neztratí

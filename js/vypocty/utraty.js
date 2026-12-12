@@ -13,6 +13,10 @@ export function zmenaSporiciho(typ, castka) {
   if (typ === 'Ze spořicího' || typ === 'Převod ze spořicího') return -c;
   return 0;
 }
+/** Řazení seznamu plateb: nejnovější datum nahoře, při stejném datu později zapsaná nahoře (bez času zápisu dole). */
+export const novejsiNahore = (a, c) => (a.datum < c.datum ? 1 : a.datum > c.datum ? -1
+  : String(a.zapsano || '') < String(c.zapsano || '') ? 1 : String(a.zapsano || '') > String(c.zapsano || '') ? -1 : 0);
+
 /** Je pohyb útrata? (Výdaj z běžného i výdaj placený ze spořicího.) */
 export const jeVydaj = (typ) => typ === 'Výdaj' || typ === 'Ze spořicího';
 
@@ -102,7 +106,7 @@ export function souhrnObdobi(v) {
   const b = hraniceObdobi(v.klic, v.vyplataDen);
   const trv = v.trvale ? trvaleVObdobi(v) : [];
   const pohVse = (v.pohyby || []).filter((p) => p.datum && p.datum >= b.zacatek && p.datum <= b.konec)
-    .sort((a, c) => (a.datum < c.datum ? 1 : a.datum > c.datum ? -1 : 0));
+    .sort(novejsiNahore);
   // investice ČSOB Drobné z výpisu se nepočítá (drobné jsou odečtené po kouskách jako drobne)
   const poh = v.vynechat ? pohVse.filter((p) => !v.vynechat(p)) : pohVse;
   const drobne = (v.drobne || []).filter((d) => d.datum >= b.zacatek && d.datum <= b.konec);

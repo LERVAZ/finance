@@ -117,3 +117,14 @@ test('platby zapsané před uložením nastavení se nezaokrouhlují (už jsou v
   assert.deepEqual(v.drobne.map((d) => d.pohyb_id), ['c']);
   assert.equal(v.nastradano, 115);
 });
+
+test('seznam plateb: při stejném datu později zapsaná nahoře, bez času zápisu dole', async () => {
+  const { novejsiNahore } = await import('../js/vypocty/utraty.js');
+  const p = [
+    { id: 'a', datum: '2026-12-10', zapsano: '2026-12-12 08:00:00' },
+    { id: 'b', datum: '2026-12-10', zapsano: '' },
+    { id: 'c', datum: '2026-12-10', zapsano: '2026-12-12 09:00:00' },
+    { id: 'd', datum: '2026-12-11', zapsano: '2026-12-12 07:00:00' }
+  ];
+  assert.deepEqual([...p].sort(novejsiNahore).map((x) => x.id), ['d', 'c', 'a', 'b']);
+});

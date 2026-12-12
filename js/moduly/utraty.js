@@ -2,7 +2,7 @@
 import { html, raw, karta, dlazdice, trida } from '../html.js';
 import { kc, sk, cislo, datum, datumKratce, precti, MESICE, TYPY_POHYBU, NOVA_KATEGORIE, VYPLATA, pridejKategorii } from '../texty.js';
 import { seznamObdobi, klicObdobi, kalendarVyplat } from '../vypocty/obdobi.js';
-import { jeVydaj } from '../vypocty/utraty.js';
+import { jeVydaj, novejsiNahore } from '../vypocty/utraty.js';
 import { jeVyplata } from '../vypocty/obdobi.js';
 import { sloupce, cv, kolac } from '../grafy.js';
 import { rozsahUtrat, utratyZaRozsah, VOLBY_ROZSAHU } from '../vypocty/rozbor.js';
@@ -232,7 +232,7 @@ function ucetProTyp(ctx, typ) {
 
 function zapisPlatby(ctx) {
   const ucty = ctx.zapnuto('ucty') ? ctx.data('ucty').filter((u) => u.aktivni !== false && u.id) : [];
-  const posledni = [...ctx.data('pohyby')].sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0)).slice(0, 20);
+  const posledni = [...ctx.data('pohyby')].sort(novejsiNahore).slice(0, 20);
   const upr = ctx.ui.uprava ? ctx.data('pohyby').find((x) => x.id === ctx.ui.uprava.id) : null;
   if (ctx.ui.uprava && !upr) ctx.ui.uprava = null;
   const p = upr || ctx.ui.predvyplnit || {};
