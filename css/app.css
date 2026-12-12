@@ -282,3 +282,11 @@ button.danger:hover { filter: brightness(1.1); }
 /* Zálohy: tlačítka u zálohy a potvrzení návratu */
 .zal-akce { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 form.obnova { border: 1px solid var(--c-red); border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; }
+
+/* Přehled: řádek běžného účtu je tlačítko do nastavení, kolik na něm nechávat */
+.lrow-btn { display: block; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; margin: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.lrow-btn:last-child { border-bottom: 0; }
+.lrow-btn .lrow { border-bottom: 0; padding-bottom: 2px; }
+.lrow-btn:hover .lrow .n, .lrow-btn:focus-visible .lrow .n { text-decoration: underline; }
+.lrow-pozn { display: block; font-size: 12px; color: var(--c-blue, var(--muted)); }
+form.minform { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; }

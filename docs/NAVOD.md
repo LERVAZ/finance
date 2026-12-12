@@ -72,6 +72,12 @@ Jednou zadej aktuální zůstatky všech účtů v **Zápis → Stavy**. Od toho
 
 **Když by běžný účet šel do mínusu**, chybějící částka se sama vezme ze **spořicího účtu**. Nákup, na který si posíláš peníze ze spořicího, tak zapíšeš jako obyčejný výdaj.
 
+**Kolik na běžném účtu vždy nechat.** Když chceš mít na běžném účtu stále rezervu (třeba 500 Kč), nastav ji. Výdaj se pak z běžného účtu odečte jen nad tuto částku a zbytek se vezme ze spořicího. Příklad: na běžném je 800 Kč, nechávat 500 Kč, zaplatíš 450 Kč. Z běžného jde 300 Kč, ze spořicího 150 Kč a na běžném zůstane 500 Kč. Když je běžný účet pod touto částkou už sám od sebe (např. zadáš stav 300 Kč), aplikace ho nedoplňuje, jen další výdaje jdou celé ze spořicího. Nastavíš to dvěma způsoby:
+- na **Přehledu** klepni v dlaždici Účty na běžný účet (pod ním je „vždy nechat …“ nebo „nastavit, kolik na účtu nechat“). Otevře se účet s políčkem, zadej částku a Uložit,
+- nebo v **Nastavení → Výplata a účty → Na běžném účtu vždy nechat**.
+
+Prázdné políčko nebo 0 znamená jako dřív: až do nuly. Funguje to jen s nastaveným hlavním spořicím účtem.
+
 Když se zůstatek s bankou rozejde, přepiš ho v **Zápis → Stavy** a počítá se dál od nového čísla. V **Účtech** u každého účtu vidíš, od jakého stavu se počítá a co se od té doby přičetlo nebo odečetlo.
 
 ### Zápis výplaty a plateb

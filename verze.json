@@ -1,7 +1,8 @@
 {
-  "verze": "1.12.1",
+  "verze": "1.13.0",
   "datum": "2026-12-12",
   "novinky": [
-    "Seznamy plateb: při stejném datu je nahoře později zapsaná platba"
+    "Kolik na běžném účtu vždy nechat: výdaj se z běžného účtu odečte jen nad tuto částku, zbytek jde ze spořicího",
+    "Nastavíš to klepnutím na běžný účet na Přehledu (v detailu účtu) nebo v Nastavení → Výplata a účty"
   ]
 }

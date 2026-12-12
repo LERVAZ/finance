@@ -91,3 +91,11 @@ export const TYPY_UCTU = [
   { id: 'bezny', nazev: 'Běžný účet' },
   { id: 'sporici', nazev: 'Spořicí účet' }
 ];
+
+/** Částka „na běžném účtu vždy nechat“ z formuláře: '' (nenastaveno) nebo číslo ≥ 0. */
+export function prectiMinimum(text) {
+  if (String(text || '').trim() === '') return '';
+  const m = precti(text);
+  if (m === null || isNaN(m) || m < 0) throw new Error('Částka, kterou nechat na běžném účtu, musí být číslo 0 nebo víc.');
+  return Math.round(m * 100) / 100;
+}

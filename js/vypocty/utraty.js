@@ -3,6 +3,7 @@ import { hraniceObdobi, datumVObdobi, klicObdobi, kalendarVyplat, jeVyplata, jeH
 
 const VYPLATA = 'Výplata';
 import { pridejDny } from './datumy.js';
+import { doplnekBezneho } from './zustatky.js';
 
 const soucet = (arr) => arr.reduce((s, x) => s + (Number(x.castka) || 0), 0);
 
@@ -39,7 +40,7 @@ export function trvaleVObdobi({ trvale, klic, vyplataDen, dnes, ucetVyplaty }) {
 /**
  * Běžný účet (účet výplaty) během období jen z pohybů: začne zůstatkem den před výplatou
  * (zustatekBezneho, záporný se bere jako 0), přičítá příjmy a převody ze spořicího, odečítá výdaje,
- * převody na spořicí a trvalé platby, které už odešly. Když by na konci dne byl v mínusu, chybějící
+ * převody na spořicí a trvalé platby, které už odešly. Když by na konci dne byl pod v.beznyMinimum (jinak 0), chybějící
  * částka se „dorovná ze spořicího“. Vrací { dorovnano, konec } (konec = kolik na běžném zůstalo).
  */
 function simulaceBezneho(v, b, poh, trv, odhadVyplaty, trvPrijmy = []) {
@@ -63,10 +64,15 @@ function simulaceBezneho(v, b, poh, trv, odhadVyplaty, trvPrijmy = []) {
     .forEach((t) => zmeny.push([t.datum, Math.abs(Number(t.castka) || 0)]));
   zmeny.sort((a, c) => (a[0] < c[0] ? -1 : a[0] > c[0] ? 1 : c[1] - a[1]));
   const start = typeof v.zustatekBezneho === 'function' ? Number(v.zustatekBezneho(pridejDny(b.zacatek, -1))) || 0 : 0;
-  let z = Math.max(0, start), dorovnano = 0;
+  const min = Number(v.beznyMinimum) || 0;
+  let z = Math.max(0, start), dorovnano = 0, odchozi = 0;
   zmeny.forEach(([d, c], i) => {
     z += c;
-    if ((i === zmeny.length - 1 || zmeny[i + 1][0] !== d) && z < 0) { dorovnano -= z; z = 0; }
+    if (c < 0) odchozi -= c;
+    if (i === zmeny.length - 1 || zmeny[i + 1][0] !== d) {
+      const dop = doplnekBezneho(z, odchozi, min);
+      dorovnano += dop; z += dop; odchozi = 0;
+    }
   });
   return { dorovnano, konec: z };
 }

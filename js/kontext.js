@@ -3,7 +3,7 @@ import { KATEGORIE_VYCHOZI, KATEGORIE_PRIJMU_VYCHOZI } from './texty.js';
 import { klicObdobi, kalendarVyplat, posledniVyplata, kategorieDalsiVyplaty } from './vypocty/obdobi.js';
 import { souhrnObdobi } from './vypocty/utraty.js';
 import { prehledUctu } from './vypocty/ucty.js';
-import { vypoctiZustatky } from './vypocty/zustatky.js';
+import { vypoctiZustatky, beznyMinimum } from './vypocty/zustatky.js';
 import { pridejDny } from './vypocty/datumy.js';
 import { zapnute } from './moduly/registr.js';
 import { vypoctiDrobne, jeInvesticeDrobnych } from './vypocty/drobne.js';
@@ -64,6 +64,7 @@ export function vytvorKontext({ store, dnes, ui = {}, zprava = () => {}, potvrd 
       trvale: ids.includes('trvale') ? ctx.data('trvale_platby') : null,
       pohyby: ctx.data('pohyby'), ucetVyplaty: cfg.ucet_vyplaty || '', vyplataOcekavana: ctx.vyplataCastka(), dalsiVyplaty: ctx.dalsiVyplaty(),
       drobne: ctx.drobne() ? ctx.drobne().drobne : [], vynechat: ctx.vynechatPohyb(),
+      beznyMinimum: beznyMinimum(cfg),
       zustatekBezneho: cfg.ucet_vyplaty ? (d) => ctx.zustatekUctu(cfg.ucet_vyplaty, d) : null })),
     zprava, potvrd, prejdi
   };

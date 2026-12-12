@@ -1,7 +1,7 @@
 /* Nastavení: moduly, výplata, účty pro výplatu / spořicí, kategorie, vzhled, zámek, data, odhlášení. */
 import { html, karta, ikona, raw } from './html.js';
 import { nactiNavod } from './napoveda.js';
-import { cislo, kc, precti, pridejKategorii } from './texty.js';
+import { cislo, kc, precti, pridejKategorii, prectiMinimum } from './texty.js';
 import { MODULY, tabulkyProModuly } from './moduly/registr.js';
 import { renderKontroly } from './kontrola.js';
 import { doplnky } from './doplnky.js';
@@ -131,10 +131,12 @@ export function renderNastaveni(ctx, app) {
       <div class="field"><label for="nVyp">Obvyklá hlavní výplata</label><input id="nVyp" name="vyplata_castka" inputmode="decimal" value="${cislo(c.vyplata_castka)}">
         ${pv ? html`<span class="note">Teď se počítá podle poslední výplaty: <b>${kc(pv.castka)}</b>. Když přijde jiná, zapiš ji – nebo opravíš tu zapsanou klepnutím na ni.</span>` : html`<span class="note">Použije se, dokud nezapíšeš první výplatu.</span>`}</div>` : ''}
       ${ucty.length ? html`<div class="field"><label for="nUV">Účet, na který chodí výplata</label><select id="nUV" name="ucet_vyplaty">${volby(c.ucet_vyplaty, (u) => u.typ !== 'sporici')}</select></div>
-      <div class="field"><label for="nUS">Hlavní spořicí účet (převody „na spořicí“ a dorovnání)</label><select id="nUS" name="ucet_sporici">${volby(c.ucet_sporici, (u) => u.typ === 'sporici')}</select></div>` : ''}
+      <div class="field"><label for="nUS">Hlavní spořicí účet (převody „na spořicí“ a dorovnání)</label><select id="nUS" name="ucet_sporici">${volby(c.ucet_sporici, (u) => u.typ === 'sporici')}</select></div>
+      <div class="field"><label for="nMin">Na běžném účtu vždy nechat</label><input id="nMin" name="bezny_minimum" inputmode="decimal" value="${cislo(c.bezny_minimum)}" placeholder="0">
+        <span class="note">Výdaj se z účtu výplaty odečte jen nad tuto částku, zbytek se vezme ze spořicího. Prázdné = až do nuly.</span></div>` : ''}
     </div>
     ${ctx.zapnuto('utraty') ? dalsiVyplatyForm(ctx) : ''}
-    <p class="note">Trvalé platby z účtu výplaty se v útratách odečítají od výplaty. Převod „na spořicí“ jde na hlavní spořicí účet a když by účet výplaty šel do mínusu, zbytek se vezme z něj.</p>
+    <p class="note">Trvalé platby z účtu výplaty se v útratách odečítají od výplaty. Převod „na spořicí“ jde na hlavní spořicí účet a když by účet výplaty klesl pod částku „vždy nechat“ (jinak do mínusu), zbytek se vezme z něj.</p>
     <div class="formbar"><span></span><button type="submit">Uložit</button></div>
   </form>` : ''}
   ${mazaniForm(ctx)}
@@ -231,6 +233,7 @@ export const nastaveniAkce = {
       if (dv.length || stare.length) cfg.dalsi_vyplaty = dv;
     }
     if ('ucet_vyplaty' in f) { cfg.ucet_vyplaty = f.ucet_vyplaty; cfg.ucet_sporici = f.ucet_sporici; }
+    if ('bezny_minimum' in f) cfg.bezny_minimum = prectiMinimum(f.bezny_minimum);
     await app.store.nastavVice(cfg);
     ctx.ui.dvNova = false;
     ctx.zprava('Uloženo.');

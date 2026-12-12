@@ -9,7 +9,8 @@
    - trvalé platby v jejich den (Výdaj / Investice −, Příjem +, Převod z účtu na účet),
    - ČSOB Drobné: zaokrouhlení plateb na 20 Kč (−), samotná investice Drobných z výpisu se nepočítá,
    - výnosy dluhopisů na účet výnosu (zapsaný výnos, jinak plánovaný),
-   - dorovnání: když by účet výplaty skončil den v mínusu, chybějící částka se vezme ze spořicího účtu.
+   - dorovnání: když by účet výplaty skončil den pod nastavenou částkou (cfg.bezny_minimum, jinak 0),
+     chybějící částka se vezme ze spořicího účtu (viz doplnekBezneho).
 
    Stejný den jako kotva: počítají se jen pohyby zapsané až po zadání stavu (sloupec zapsano).
    Trvalé platby a výnosy v den kotvy už v zadaném zůstatku jsou. */
@@ -27,6 +28,23 @@ export function kotva(stavy, id, kDatu) {
     if (!nej || s.datum > nej.datum || (s.datum === nej.datum && i > nejI)) { nej = s; nejI = i; }
   });
   return nej ? { datum: nej.datum, zustatek: Number(nej.zustatek), zapsano: nej.zapsano || '' } : null;
+}
+
+/** Kolik Kč na běžném účtu vždy nechat (cfg.bezny_minimum); bez spořicího účtu se nedorovnává nic. */
+export function beznyMinimum(cfg = {}) {
+  const m = Number(cfg.bezny_minimum);
+  return cfg.ucet_sporici && m > 0 ? m : 0;
+}
+
+/**
+ * Kolik doplnit na běžný účet ze spořicího na konci dne.
+ * z = zůstatek na konci dne, odchozi = kolik ten den z běžného odešlo, min = kolik nechávat.
+ * Doplní se do min, ale nejvýš tolik, kolik ten den odešlo (zůstatek, který byl pod min už předtím,
+ * se sám nedoplňuje); mínus se dorovná vždy.
+ */
+export function doplnekBezneho(z, odchozi, min = 0) {
+  if (z >= min) return 0;
+  return Math.max(0, -z, Math.min(min - z, Math.max(0, odchozi)));
 }
 
 /** Dny v měsících mezi od (bez) a do (včetně), kdy připadá den v měsíci. */
@@ -134,15 +152,16 @@ export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [
   const bezny = cfg.ucet_vyplaty, sporici = cfg.ucet_sporici;
   // Den, kdy byl zadán stav spořicího: dorovnání plateb zapsaných ještě před tím stavem už v zadaném
   // zůstatku spořicího je, takže se od spořicího znovu neodečítá (běžný se dorovná i tak).
-  let zacatekDne = null, predStavemSporiciho = 0;
+  const minimum = beznyMinimum(cfg);
+  let zacatekDne = null, predStavemSporiciho = 0, odchoziDne = 0, odchoziPredStavem = 0;
   const dorovnej = (datum) => {
     const b = vysl.get(bezny), s = vysl.get(sporici);
     if (!b || !s || !b.kotva || !s.kotva || bezny === sporici || datum < b.kotva.datum || datum < s.kotva.datum) return;
-    if (b.zustatek >= 0) return;
-    const c = -b.zustatek;
+    const c = doplnekBezneho(b.zustatek, odchoziDne, minimum);
+    if (!c) return;
     let uzVeStavu = 0;
     if (datum === s.kotva.datum && s.kotva.zapsano && zacatekDne !== null) {
-      uzVeStavu = Math.min(c, Math.max(0, -(zacatekDne + predStavemSporiciho)));
+      uzVeStavu = Math.min(c, doplnekBezneho(zacatekDne + predStavemSporiciho, odchoziPredStavem, minimum));
     }
     const zeSporiciho = c - uzVeStavu;
     b.zustatek += c; s.zustatek -= zeSporiciho; b.dorovnano += c;
@@ -155,12 +174,16 @@ export function vypoctiZustatky({ ucty = [], stavy = [], pohyby = [], trvale = [
     if (den && e.datum !== den) dorovnej(den);
     if (e.datum !== den) {
       const b = vysl.get(bezny);
-      zacatekDne = b && b.kotva ? b.zustatek : null; predStavemSporiciho = 0;
+      zacatekDne = b && b.kotva ? b.zustatek : null; predStavemSporiciho = 0; odchoziDne = 0; odchoziPredStavem = 0;
     }
     den = e.datum;
     if (!plati(e.ucet_id, e.datum, e.zapsano)) continue;
     const v = vysl.get(e.ucet_id);
-    if (e.ucet_id === bezny && sk && sk.kotva && e.datum === sk.kotva.datum && (!e.zapsano || !sk.kotva.zapsano || e.zapsano <= sk.kotva.zapsano)) predStavemSporiciho += e.castka;
+    if (e.ucet_id === bezny && e.castka < 0) odchoziDne -= e.castka;
+    if (e.ucet_id === bezny && sk && sk.kotva && e.datum === sk.kotva.datum && (!e.zapsano || !sk.kotva.zapsano || e.zapsano <= sk.kotva.zapsano)) {
+      predStavemSporiciho += e.castka;
+      if (e.castka < 0) odchoziPredStavem -= e.castka;
+    }
     v.zustatek += e.castka;
     v.zmeny.push({ datum: e.datum, popis: e.popis, castka: e.castka, druh: e.druh });
   }

@@ -85,7 +85,8 @@ export function cisteJmeniVCase(ctx, mesicu = 24) {
 
 /* ---------- Účty: všechny produkty seskupené podle banky ---------- */
 const atributy = (data) => raw(Object.entries(data || {}).map(([k, v]) => 'data-' + k + '="' + String(v).replace(/"/g, '&quot;') + '"').join(' '));
-const tlacitkaPolozky = (p) => (p.tlacitka && p.tlacitka.length ? html`<div class="hbtns">${p.tlacitka.map((t) => html`<button type="button" class="btn2 slim" data-akce="${t.akce}" ${atributy(t.data)}>${t.text}</button>`)}</div>` : '');
+const tlacitkaPolozky = (p) => html`${p.formular || ''}${tlacitkaJen(p)}`;
+const tlacitkaJen = (p) => (p.tlacitka && p.tlacitka.length ? html`<div class="hbtns">${p.tlacitka.map((t) => html`<button type="button" class="btn2 slim" data-akce="${t.akce}" ${atributy(t.data)}>${t.text}</button>`)}</div>` : '');
 const detailPolozky = (p) => html`${(p.detail || []).map(([l, v, t]) => html`<span class="kvl"><span>${l}</span><span class="num ${t || ''}">${v}</span></span>`)}`;
 const ZOBRAZENI_UCTU = [['banky', 'Po bankách'], ['seznam', 'Seznam a detail'], ['dlazdice', 'Dlaždice']];
 const pocetPolozek = (n) => n + (n === 1 ? ' položka' : n < 5 ? ' položky' : ' položek');

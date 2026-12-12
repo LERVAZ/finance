@@ -1,5 +1,9 @@
 # Co je nového
 
+## 1.13.0 – 12. 12. 2026
+- Kolik na běžném účtu vždy nechat: výdaj se z běžného účtu odečte jen nad tuto částku, zbytek jde ze spořicího
+- Nastavíš to klepnutím na běžný účet na Přehledu (v detailu účtu) nebo v Nastavení → Výplata a účty
+
 ## 1.12.1 – 12. 12. 2026
 - Seznamy plateb: při stejném datu je nahoře později zapsaná platba
 
