@@ -76,9 +76,15 @@ test('dluhopis: termíny, připsáno, zbývá', () => {
   assert.equal(s.zbyva, 40 * 5500);
   assert.ok(Math.abs(s.pa - 5500 * 12 / 1000000) < 1e-12);
   const s2 = souhrnDluhopisu(d, [{ dluhopis_id: 'b', datum: '2026-05-16', castka: 5300 }, { dluhopis_id: 'b', datum: '2026-06-16', castka: 5500 }], '2026-11-17');
-  assert.equal(s2.pripsano, 2);
-  assert.equal(s2.vydelano, 10800);
-  assert.equal(s2.odhad, false);
+  // zapsané květen a červen, červenec–listopad podle plánu (po měsících)
+  assert.equal(s2.pripsano, 7);
+  assert.equal(s2.vydelano, 10800 + 5 * 5500);
+  assert.equal(s2.odhad, true);
+  const vse = ['05', '06', '07', '08', '09', '10', '11'].map((m) => ({ dluhopis_id: 'b', datum: '2026-' + m + '-16', castka: 5500 }));
+  const s3 = souhrnDluhopisu(d, vse, '2026-11-17');
+  assert.equal(s3.pripsano, 7);
+  assert.equal(s3.vydelano, 7 * 5500);
+  assert.equal(s3.odhad, false);
 });
 
 test('roční platby: další termín, každé 2 roky, neznámý měsíc', () => {

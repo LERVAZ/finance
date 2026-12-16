@@ -18,7 +18,7 @@ test('platí od: prázdné = vždycky, jinak až od data', () => {
   assert.equal(platiOd({ od: '2026-11-20' }, '2026-11-19'), false);
   assert.equal(platiOd({ od: '2026-11-20' }, '2026-11-20'), true);
   assert.equal(TABULKY.trvale_platby.sloupce.some((s) => s[0] === 'od'), true);
-  assert.equal(VERZE_SCHEMATU, 5);
+  assert.ok(VERZE_SCHEMATU >= 5);
 });
 
 test('trvalá platba se nepočítá do období před datem „platí od“', () => {

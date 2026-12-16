@@ -16,6 +16,7 @@
    Trvalé platby a výnosy v den kotvy už v zadaném zůstatku jsou. */
 import { iso, rozloz, dniVMesici } from './datumy.js';
 import { jeVyplata, platiOd } from './obdobi.js';
+import { denVynosu } from './produkty.js';
 
 export const TYP_ZDROJ_KOTVY = (s) => s.zdroj !== 'pohyb';
 
@@ -61,7 +62,8 @@ export function dnyMezi(den, od, doDatum) {
   return out;
 }
 
-/** Výnosy dluhopisů v (od, do]: zapsané, jinak podle plánu (pokud výnos není zapsaný jako trvalá platba). */
+/** Výnosy dluhopisů v (od, do]: zapsané, jinak podle plánu v nejzazší den výnosu (pokud výnos není zapsaný jako trvalá platba).
+    Zapsaný výnos 0 Kč („nepřišlo“) zastaví plán za svůj měsíc. */
 export function vynosyDluhopisu({ dluhopisy = [], vynosy = [], trvale = [], od, doDatum }) {
   const out = [];
   for (const x of dluhopisy) {
@@ -74,8 +76,8 @@ export function vynosyDluhopisu({ dluhopisy = [], vynosy = [], trvale = [], od, 
     const jakoTrvala = trvale.some((t) => t.aktivni !== false && t.typ === 'Příjem' && (String(t.nazev || '').toLowerCase().includes(String(x.nazev || '').toLowerCase())
       || (Number(t.castka) === Number(x.vynos_mesicne) && (t.ucet_id || '') === (x.ucet_id || ''))));
     if (jakoTrvala) continue;
-    dnyMezi(rozloz(x.prvni_vynos)[2], od, doDatum).forEach((d) => {
-      if (d < x.prvni_vynos || (x.splatnost && d > x.splatnost)) return;
+    dnyMezi(denVynosu(x), od, doDatum).forEach((d) => {
+      if (d.slice(0, 7) < x.prvni_vynos.slice(0, 7) || (x.splatnost && d > x.splatnost)) return;
       if (zapsane.some((v) => String(v.datum).slice(0, 7) === d.slice(0, 7))) return;
       out.push({ datum: d, castka: Number(x.vynos_mesicne), ucet_id: x.ucet_id, popis: 'Výnos ' + x.nazev + ' (plán)' });
     });

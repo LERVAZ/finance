@@ -1,5 +1,10 @@
 # Co je nového
 
+## 1.14.0 – 16. 12. 2026
+- Dluhopis: nový údaj Výnos chodí nejpozději – výnos podle plánu se na účet připíše až ten den
+- Dluhopis: tlačítko Tento měsíc nepřišel (a jeho zrušení), výnos zapsaný dřív nahradí plán za měsíc
+- Souhrn dluhopisu počítá po měsících: zapsané výnosy plus plán za měsíce bez zápisu
+
 ## 1.13.0 – 12. 12. 2026
 - Kolik na běžném účtu vždy nechat: výdaj se z běžného účtu odečte jen nad tuto částku, zbytek jde ze spořicího
 - Nastavíš to klepnutím na běžný účet na Přehledu (v detailu účtu) nebo v Nastavení → Výplata a účty

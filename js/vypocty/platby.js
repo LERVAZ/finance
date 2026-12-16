@@ -1,6 +1,7 @@
 /* Nejbližší platby: co přijde a odejde od zítřka do stejného dne příštího měsíce (včetně), podle účtů. */
 import { iso, rozloz, dniVMesici, pridejMesice } from './datumy.js';
 import { hraniceObdobi, klicObdobi, platiOd } from './obdobi.js';
+import { denVynosu } from './produkty.js';
 
 /** Datum s daným dnem v měsíci v okně (od, do] – pro tento a příští měsíc. */
 function dnyVOkne(den, od, doDatum) {
@@ -27,9 +28,9 @@ export function nejblizsiPlatby({ dnes, vyplataDen, trvale = [], dluhopisy = [],
       ucet_id: t.ucet_id || '', na_ucet_id: smer === 'prevod' ? t.na_ucet_id : '', zdroj: 'trvale' }));
   });
   dluhopisy.filter((x) => x.aktivni !== false && x.prvni_vynos && Number(x.vynos_mesicne)).forEach((x) => {
-    const den = rozloz(x.prvni_vynos)[2];
+    const den = denVynosu(x);
     dnyVOkne(den, dnes, doDatum).forEach((d) => {
-      if (d < x.prvni_vynos || (x.splatnost && d > x.splatnost)) return;
+      if (d.slice(0, 7) < x.prvni_vynos.slice(0, 7) || (x.splatnost && d > x.splatnost)) return;
       // v tom měsíci už výnos zapsaný → nečekáme další
       if (dluhopisVynosy.some((v) => v.dluhopis_id === x.id && String(v.datum || '').slice(0, 7) === d.slice(0, 7))) return;
       // výnos už je zapsaný i jako trvalá platba (příjem) → nepočítat dvakrát

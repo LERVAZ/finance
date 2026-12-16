@@ -70,6 +70,12 @@ Jednou zadej aktuální zůstatky všech účtů v **Zápis → Stavy**. Od toho
 - **trvalé platby** se odečtou samy v den, kdy odchází (převod mezi účty jde z jednoho na druhý),
 - **výnos dluhopisu** (pevný výnos) se přičte na účet, kam chodí.
 
+**Výnos dluhopisu, který chodí různě.** Když banka posílá výnos pokaždé jiný den (třeba 15. nebo 18.), nastav u dluhopisu (Účty → dluhopis → Upravit) pole **Výnos chodí nejpozději**, třeba 20. Podle plánu se pak výnos připíše až ten den. Do té doby u dluhopisu vidíš „Výnos tento měsíc: čeká se“.
+- **Přišel dřív:** klepni na **Zapsat výnos** a zadej skutečné datum a částku. Plán za ten měsíc se tím nahradí, nic se nepočítá dvakrát.
+- **Nepřišel:** klepni na **Tento měsíc nepřišel**. Za tento měsíc se nic nepřipíše. Když pak přece jen přijde, zapiš ho přes Zapsat výnos. Omylem zmáčknuté jde vrátit tlačítkem **Zrušit „nepřišel“**.
+
+Měsíce, za které výnos nezapíšeš, se počítají podle plánu.
+
 **Když by běžný účet šel do mínusu**, chybějící částka se sama vezme ze **spořicího účtu**. Nákup, na který si posíláš peníze ze spořicího, tak zapíšeš jako obyčejný výdaj.
 
 **Kolik na běžném účtu vždy nechat.** Když chceš mít na běžném účtu stále rezervu (třeba 500 Kč), nastav ji. Výdaj se pak z běžného účtu odečte jen nad tuto částku a zbytek se vezme ze spořicího. Příklad: na běžném je 800 Kč, nechávat 500 Kč, zaplatíš 450 Kč. Z běžného jde 300 Kč, ze spořicího 150 Kč a na běžném zůstane 500 Kč. Když je běžný účet pod touto částkou už sám od sebe (např. zadáš stav 300 Kč), aplikace ho nedoplňuje, jen další výdaje jdou celé ze spořicího. Nastavíš to dvěma způsoby:

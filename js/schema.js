@@ -1,8 +1,9 @@
 /* Datový model: listy v tabulce uživatele. První řádek = hlavička, žádné vzorce.
    Změny jen přidáváním (nové listy, nové sloupce na konec). Nic se nemaže ani nepřejmenovává. */
 
-export const VERZE_SCHEMATU = 5; // v2: pojisteni + vlozeno_zaklad, vlozeno_k_datu; v3: listy banky (zrušené v 1.3.1, v tabulce můžou zůstat prázdné);
-// v4: stavy.zapsano, pohyby.zapsano (čas zápisu – pořadí stavu a plateb ve stejný den); v5: trvale_platby.od (platí od data)
+export const VERZE_SCHEMATU = 6; // v2: pojisteni + vlozeno_zaklad, vlozeno_k_datu; v3: listy banky (zrušené v 1.3.1, v tabulce můžou zůstat prázdné);
+// v4: stavy.zapsano, pohyby.zapsano (čas zápisu – pořadí stavu a plateb ve stejný den); v5: trvale_platby.od (platí od data);
+// v6: dluhopisy.vynos_den (nejzazší den výnosu v měsíci)
 
 /* typy sloupců: text, cislo, castka, datum, bool, json */
 export const TABULKY = {
@@ -50,7 +51,7 @@ export const TABULKY = {
   dluhopisy: {
     popis: 'Pevný výnos / dluhopisy.',
     sloupce: [['id', 'text'], ['nazev', 'text'], ['emitent', 'text'], ['vklad', 'castka'], ['datum_vkladu', 'datum'], ['vynos_mesicne', 'castka'],
-      ['prvni_vynos', 'datum'], ['splatnost', 'datum'], ['ucet_id', 'text'], ['aktivni', 'bool'], ['poznamka', 'text']]
+      ['prvni_vynos', 'datum'], ['splatnost', 'datum'], ['ucet_id', 'text'], ['aktivni', 'bool'], ['poznamka', 'text'], ['vynos_den', 'cislo']]
   },
   dluhopis_vynosy: {
     popis: 'Skutečně připsané výnosy (nepovinné – bez nich se počítá podle plánu).',

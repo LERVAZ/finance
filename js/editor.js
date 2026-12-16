@@ -59,6 +59,9 @@ export function prectiEditor(def, f) {
     if (p.typ === 'castka' || p.typ === 'cislo' || p.typ === 'procenta' || p.typ === 'mesic') {
       const n = precti(v);
       if (n === null || isNaN(n)) throw new Error('„' + p.l + '“ musí být číslo.');
+      if ((p.min !== undefined && n < p.min) || (p.max !== undefined && n > p.max) || (p.cele && !Number.isInteger(n))) {
+        throw new Error('„' + p.l + '“ musí být ' + (p.cele ? 'celé ' : '') + 'číslo' + (p.min !== undefined && p.max !== undefined ? ' ' + p.min + '–' + p.max : '') + '.');
+      }
       o[p.n] = n;
     } else o[p.n] = v;
   }

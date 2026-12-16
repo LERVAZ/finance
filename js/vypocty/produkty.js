@@ -4,12 +4,21 @@ import { rozloz, pridejMesice, iso, dniVMesici } from './datumy.js';
 const mesicuMezi = (a, b) => { const [y1, m1] = rozloz(a), [y2, m2] = rozloz(b); return (y2 - y1) * 12 + (m2 - m1); };
 
 /* ---------- dluhopis / pevný výnos ---------- */
+/** Den v měsíci, kdy se výnos počítá: nejzazší den (vynos_den), jinak den prvního výnosu. */
+export function denVynosu(d) {
+  const n = Number(d.vynos_den);
+  if (Number.isInteger(n) && n >= 1 && n <= 31) return n;
+  return d.prvni_vynos ? Number(rozloz(d.prvni_vynos)[2]) : 0;
+}
+/** Zapsaný výnos „nepřišlo“ (0 Kč) – jen zastaví plán za ten měsíc, jako připsaný se nepočítá. */
+export const vynosPrisel = (v) => (Number(v.castka) || 0) !== 0;
 /** Termíny výplat výnosu: měsíčně od prvního výnosu do splatnosti (včetně). */
 export function terminyVynosu(d) {
   if (!d.prvni_vynos || !d.splatnost) return [];
   const out = [];
-  const den = Number(rozloz(d.prvni_vynos)[2]);
-  for (let i = 0, t = d.prvni_vynos; t.slice(0, 7) <= d.splatnost.slice(0, 7) && i < 1200; i++) {
+  const den = denVynosu(d);
+  const prvni = d.prvni_vynos.slice(0, 8) + String(Math.min(den, dniVMesici(...rozloz(d.prvni_vynos).slice(0, 2)))).padStart(2, '0');
+  for (let i = 0, t = prvni < d.prvni_vynos ? d.prvni_vynos : prvni; t.slice(0, 7) <= d.splatnost.slice(0, 7) && i < 1200; i++) {
     out.push(t);
     const [y, m] = rozloz(pridejMesice(d.prvni_vynos.slice(0, 8) + '01', i + 1));
     t = iso(y, m, Math.min(den, dniVMesici(y, m)));
@@ -20,24 +29,22 @@ export function souhrnDluhopisu(d, vynosy, dnes) {
   const terminy = terminyVynosu(d);
   const skutecne = vynosy.filter((v) => v.dluhopis_id === d.id && v.datum);
   const vyn = Number(d.vynos_mesicne) || 0;
-  let pripsano, vydelano, letos;
-  if (skutecne.length) {
-    pripsano = skutecne.length;
-    vydelano = skutecne.reduce((t, v) => t + (Number(v.castka) || 0), 0);
-    letos = skutecne.filter((v) => v.datum.slice(0, 4) === dnes.slice(0, 4)).reduce((t, v) => t + (Number(v.castka) || 0), 0);
-  } else {
-    const prosle = terminy.filter((t) => t <= dnes);
-    pripsano = prosle.length;
-    vydelano = pripsano * vyn;
-    letos = prosle.filter((t) => t.slice(0, 4) === dnes.slice(0, 4)).length * vyn;
-  }
+  // po měsících: zapsaný výnos (i „nepřišlo“ = 0 Kč) nahradí plán za svůj měsíc, ostatní prošlé termíny podle plánu
+  const zapsaneMesice = new Set(skutecne.map((v) => v.datum.slice(0, 7)));
+  const plan = terminy.filter((t) => t <= dnes && !zapsaneMesice.has(t.slice(0, 7)));
+  const suma = (a) => a.reduce((t, v) => t + (Number(v.castka) || 0), 0);
+  const rok = dnes.slice(0, 4);
+  const pripsano = skutecne.filter(vynosPrisel).length + plan.length;
+  const vydelano = suma(skutecne) + plan.length * vyn;
+  const letos = suma(skutecne.filter((v) => v.datum.slice(0, 4) === rok)) + plan.filter((t) => t.slice(0, 4) === rok).length * vyn;
   const pocet = terminy.length;
-  const posledniVynos = skutecne.length ? Number([...skutecne].sort((a, b) => (a.datum < b.datum ? -1 : 1)).pop().castka) || 0
-    : (terminy.filter((t) => t <= dnes).length ? vyn : 0);
+  const posledni = [...skutecne.map((v) => ({ datum: v.datum, castka: Number(v.castka) || 0 })), ...plan.map((t) => ({ datum: t, castka: vyn }))]
+    .sort((a, b) => (a.datum < b.datum ? -1 : 1)).pop();
+  const posledniVynos = posledni ? posledni.castka : 0;
   const zbyvaVyplat = Math.max(0, pocet - pripsano);
   const vklad = Number(d.vklad) || 0;
   return {
-    ...d, pocet, pripsano, vydelano, letos, odhad: !skutecne.length,
+    ...d, pocet, pripsano, vydelano, letos, odhad: plan.length > 0,
     zbyva: zbyvaVyplat * vyn, celkem: vydelano + zbyvaVyplat * vyn,
     prubeh: pocet ? pripsano / pocet : null,
     zbyvaMes: d.splatnost ? Math.max(0, mesicuMezi(dnes.slice(0, 7), d.splatnost.slice(0, 7))) : null,

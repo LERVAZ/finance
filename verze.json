@@ -1,8 +1,9 @@
 {
-  "verze": "1.13.0",
-  "datum": "2026-12-12",
+  "verze": "1.14.0",
+  "datum": "2026-12-16",
   "novinky": [
-    "Kolik na běžném účtu vždy nechat: výdaj se z běžného účtu odečte jen nad tuto částku, zbytek jde ze spořicího",
-    "Nastavíš to klepnutím na běžný účet na Přehledu (v detailu účtu) nebo v Nastavení → Výplata a účty"
+    "Dluhopis: nový údaj Výnos chodí nejpozději – výnos podle plánu se na účet připíše až ten den",
+    "Dluhopis: tlačítko Tento měsíc nepřišel (a jeho zrušení), výnos zapsaný dřív nahradí plán za měsíc",
+    "Souhrn dluhopisu počítá po měsících: zapsané výnosy plus plán za měsíce bez zápisu"
   ]
 }
