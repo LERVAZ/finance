@@ -226,6 +226,7 @@ function kresliRozbor(ctx, C) {
 /** Popisek a výchozí účet pole „účet“ podle typu platby. */
 function ucetProTyp(ctx, typ) {
   if (typ === 'Na spořicí') return { l: 'Na spořicí účet', id: ctx.cfg.ucet_sporici || '' };
+  if (typ === 'Převod ze spořicího') return { l: 'Ze spořicího účtu', id: ctx.cfg.ucet_sporici || '' };
   if (typ === 'Příjem') return { l: 'Na účet', id: ctx.cfg.ucet_vyplaty || '' };
   return { l: 'Z účtu', id: ctx.cfg.ucet_vyplaty || '' };
 }
@@ -259,7 +260,7 @@ function zapisPlatby(ctx) {
     ${upr ? html`${upr.zdroj === 'banka' ? html`<div class="note">Platba je z importu banky. Úprava nevadí – při dalším importu se znovu nezapíše.</div>` : ''}
       <div class="formbar"><button type="button" class="btn2" data-akce="utraty.smazat" data-id="${upr.id}">Smazat</button><span class="spacer"></span>
         <button type="button" class="btn2" data-akce="utraty.zrusitUpravu">Zrušit</button><button type="submit">Uložit změny</button></div>`
-    : ucty.length ? html`<div class="note">Zůstatky účtů se dopočítají samy od posledního stavu v Zápis → Stavy. Když by ${ctx.cfg.ucet_vyplaty ? 'běžný účet' : 'účet výplaty'} šel do mínusu, zbytek se vezme ze spořicího.</div>` : ''}
+    : ucty.length ? html`<div class="note">Zůstatky účtů se dopočítají samy od posledního stavu v Zápis → Stavy. Když by ${ctx.cfg.ucet_vyplaty ? 'běžný účet' : 'účet výplaty'} šel do mínusu, zbytek se vezme ze spořicího. Když chceš peníze ze spořicího převést sám, zvol „Převod ze spořicího“ – není to výdaj.</div>` : ''}
   </form>
   ${upr ? '' : html`<section class="card"><h2>Poslední pohyby</h2><div class="mlist">${posledni.length ? posledni.map((x) => radekPohybu(x)) : html`<div class="muted small">Zatím nic zapsaného.</div>`}</div>
     ${posledni.length ? html`<div class="note">Klepnutím na platbu ji upravíš nebo smažeš.</div>` : ''}</section>`}`;
@@ -393,6 +394,7 @@ async function platbaZFormulare(ctx, f) {
   if (castka === null || isNaN(castka) || !f.datum) throw new Error('Vyplň datum a částku.');
   if (f.typ === 'Ze spořicího' && !String(f.popis || '').trim()) throw new Error('U výdaje ze spořicího napiš, za co to bylo.');
   if (f.typ === 'Na spořicí' && f.ucet_id && f.ucet_id === ctx.cfg.ucet_vyplaty) throw new Error('Převod na spořicí: vyber spořicí účet, kam peníze jdou.');
+  if (f.typ === 'Převod ze spořicího' && f.ucet_id && f.ucet_id === ctx.cfg.ucet_vyplaty) throw new Error('Převod ze spořicího: vyber spořicí účet, ze kterého peníze jdou.');
   if (f.kategorie === NOVA_KATEGORIE && !String(f.nova_kategorie || '').trim()) throw new Error('Napiš název nové kategorie.');
   const kategorie = await kategorieZFormulare(ctx, f);
   return { datum: f.datum, popis: String(f.popis || '').trim(), castka: Math.abs(castka), typ: f.typ, kategorie,

@@ -67,6 +67,7 @@ Jednou zadej aktuální zůstatky všech účtů v **Zápis → Stavy**. Od toho
 - **platby** (výdaje) se odečtou z účtu, ze kterého platíš,
 - **výplata** a jiné příjmy se přičtou,
 - **převod na spořicí** se odečte z běžného a přičte na spořicí,
+- **převod ze spořicího** (typ „Převod ze spořicího (není výdaj)“) se odečte ze spořicího a přičte na běžný – hodí se, když si peníze na běžný účet převádíš sám, třeba před trvalými platbami; výdaje se pak platí z běžného a útrata to není,
 - **trvalé platby** se odečtou samy v den, kdy odchází (převod mezi účty jde z jednoho na druhý),
 - **výnos dluhopisu** (pevný výnos) se přičte na účet, kam chodí.
 

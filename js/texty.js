@@ -57,12 +57,12 @@ export function datumKratce(iso) {
 }
 
 /** Typy pohybů v modulu Útraty. Klíč se ukládá do tabulky, popis se ukazuje.
-    zastarale = jen u starších zápisů, ve formuláři se nenabízí (výdaj, na který chybí na běžném účtu, se dorovná ze spořicího sám). */
+    zastarale = jen u starších zápisů, ve formuláři se nenabízí (výdaj, na který chybí na běžném účtu, se dorovná ze spořicího sám; převod ze spořicího jde zapsat ručně). */
 export const TYPY_POHYBU = [
   { id: 'Výdaj', popis: 'Výdaj (platba)', znak: '−' },
   { id: 'Ze spořicího', popis: 'Výdaj placený ze spořicího', znak: '−', zastarale: true },
   { id: 'Na spořicí', popis: 'Převod na spořicí', znak: '→ ' },
-  { id: 'Převod ze spořicího', popis: 'Převod ze spořicího (není výdaj)', znak: '← ', zastarale: true },
+  { id: 'Převod ze spořicího', popis: 'Převod ze spořicího (není výdaj)', znak: '← ' },
   { id: 'Příjem', popis: 'Příjem (výplata apod.)', znak: '+' }
 ];
 /** Typy trvalých plateb. */

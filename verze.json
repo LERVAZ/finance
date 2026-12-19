@@ -1,9 +1,7 @@
 {
-  "verze": "1.14.0",
-  "datum": "2026-12-16",
+  "verze": "1.15.0",
+  "datum": "2026-12-19",
   "novinky": [
-    "Dluhopis: nový údaj Výnos chodí nejpozději – výnos podle plánu se na účet připíše až ten den",
-    "Dluhopis: tlačítko Tento měsíc nepřišel (a jeho zrušení), výnos zapsaný dřív nahradí plán za měsíc",
-    "Souhrn dluhopisu počítá po měsících: zapsané výnosy plus plán za měsíce bez zápisu"
+    "Ve formuláři Nová platba nebo převod je zase typ „Převod ze spořicího (není výdaj)“ – peníze si na běžný účet převedeš sám, výdaje se pak platí z běžného a útrata to není"
   ]
 }

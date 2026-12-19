@@ -1,5 +1,8 @@
 # Co je nového
 
+## 1.15.0 – 19. 12. 2026
+- Ve formuláři Nová platba nebo převod je zase typ „Převod ze spořicího (není výdaj)“ – peníze si na běžný účet převedeš sám, výdaje se pak platí z běžného a útrata to není
+
 ## 1.14.0 – 16. 12. 2026
 - Dluhopis: nový údaj Výnos chodí nejpozději – výnos podle plánu se na účet připíše až ten den
 - Dluhopis: tlačítko Tento měsíc nepřišel (a jeho zrušení), výnos zapsaný dřív nahradí plán za měsíc
