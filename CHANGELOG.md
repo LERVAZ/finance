@@ -1,5 +1,9 @@
 # Co je nového
 
+## 1.16.0 – 20. 12. 2026
+- Zápis → Stavy: seznam zadaných stavů účtů (kdy a odkud), označený stav, od kterého se počítá, a smazání stavu křížkem
+- Účty: u účtu tlačítko Zadané stavy se seznamem stavů jen toho účtu
+
 ## 1.15.0 – 19. 12. 2026
 - Ve formuláři Nová platba nebo převod je zase typ „Převod ze spořicího (není výdaj)“ – peníze si na běžný účet převedeš sám, výdaje se pak platí z běžného a útrata to není
 

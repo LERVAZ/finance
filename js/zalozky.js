@@ -196,7 +196,7 @@ export function zapisTab(ctx) {
   const ed = renderEditor(ctx);
   if (ed) return ed;
   const sekce = [];
-  if (z(ctx, 'stavy').length || ctx.zapnuto('ucty')) sekce.push({ id: 'stavy', nazev: 'Stavy', poradi: 20, render: stavyForm });
+  if (z(ctx, 'stavy').length || ctx.zapnuto('ucty')) sekce.push({ id: 'stavy', nazev: 'Stavy', poradi: 20, render: (c) => html`${stavyForm(c)}${z(c, 'stavyPod')}` });
   sekce.push(...ctx.moduly.flatMap((m) => m.zapis || []));
   sekce.sort(podlePoradi);
   if (!sekce.length) return karta('', 'Zápis', html`<p class="muted">Zapni v Nastavení aspoň jeden modul.</p>`);

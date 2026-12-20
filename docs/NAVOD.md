@@ -137,6 +137,9 @@ Kategorie, které se nabízejí při zápisu platby, si upravíš v **Nastavení
 
 V **Zápis → Stavy** jednou za čas (třeba na konci měsíce) přepiš hodnoty investic a podle potřeby i zůstatky účtů, aby seděly s bankou. Z nich se počítá změna za měsíc a zisk.
 
+**Zadané stavy účtů:** pod formulářem je seznam všech zadaných stavů účtů, nejnovější nahoře. U každého vidíš datum, účet, částku, odkud stav je a kdy jsi ho zapsal. Stav, od kterého se zůstatek účtu teď počítá, má štítek **počítá se od něj**. Když je stav špatně, smaž ho **křížkem ×**. Aplikace se nejdřív zeptá, pak řádek z tabulky odstraní a zůstatek se bude počítat od předchozího stavu. Stejný seznam, jen pro jeden účet, otevřeš v **Účty** u účtu tlačítkem **Zadané stavy**.
+Tip: když jsi převod mezi svými účty zapsal jako stavy (třeba +2000 na běžném a −2000 na spořicím), smaž oba stavy a zapiš místo nich v Zápis → Platby **Převod ze spořicího (není výdaj)** s tím datem.
+
 **Začátek od výplaty:** když chceš začít znovu (např. po smazání dat), zapiš výplatu a **nejdřív všechny platby** od výplaty do dneška, **až potom** zadej dnešní stavy účtů a fondu. Platby zapsané před stavem se odečtou jen od výplaty v Útratách, ne z účtů (v zůstatku z banky už jsou). Co zapíšeš po zadání stavu, se už z účtu odečítá.
 
 ### Fondy – ČSOB Drobné

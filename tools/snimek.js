@@ -30,6 +30,8 @@ const SCENARE = [
   { jmeno: 'utraty-mobil', url: '/?ukazka#utraty', w: 390, h: 2100 },
   { jmeno: 'zapis-mobil', url: '/?ukazka#zapis', w: 390, h: 1400 },
   { jmeno: 'prevod-ze-sporiciho-mobil', url: '/?ukazka#zapis', w: 390, h: 900, kroky: ["const s=document.getElementById('pT'); s.value='Převod ze spořicího'; s.dispatchEvent(new Event('change',{bubbles:true}))"] },
+  { jmeno: 'stavy-seznam-mobil', url: '/?ukazka#zapis', w: 390, h: 1000, kroky: ["document.querySelector('[data-akce=\"app.zapisSub\"][data-hodnota=\"stavy\"]').click()", "var k=document.querySelector('.btnx'); if(k) k.closest('section').scrollIntoView()"] },
+  { jmeno: 'stavy-ucet-mobil', url: '/?ukazka#ucty', w: 390, h: 1100, kroky: ["document.querySelector('[data-akce=\"ucty.rozbal\"]').click()", "document.querySelector('[data-akce=\"ucty.stavy\"]').click()", "var k=document.querySelector('.stavy-ucet'); if(k) k.scrollIntoView({block:'center'})"] },
   { jmeno: 'trvale-mobil', url: '/?ukazka#zapis', w: 390, h: 1300, kroky: ["document.querySelector('[data-hodnota=\"trvale\"]').click()"] },
   { jmeno: 'pridani-platby', url: '/?ukazka#zapis', w: 390, h: 1100, kroky: [
     "document.getElementById('pT').value='Na spořicí'; document.getElementById('pT').dispatchEvent(new Event('change',{bubbles:true}))",

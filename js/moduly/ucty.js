@@ -1,7 +1,7 @@
 /* Modul Účty: běžné a spořicí účty, historie zůstatků. */
 import { html, karta, radek, trida } from '../html.js';
 import { kc, sk, pct, datum, datumKratce, cislo, prectiMinimum, TYPY_UCTU } from '../texty.js';
-import { beznyMinimum } from '../vypocty/zustatky.js';
+import { beznyMinimum, TYP_ZDROJ_KOTVY } from '../vypocty/zustatky.js';
 import { tokUctu } from '../vypocty/ucty.js';
 
 /** Je účet běžný účet výplaty, u kterého jde nastavit, kolik na něm vždy nechat? (jen se spořicím účtem) */
@@ -14,6 +14,36 @@ function minimumForm(ctx, u) {
       <span class="note">Výdaj se odečte jen nad tuto částku, zbytek se vezme ze spořicího účtu. Prázdné nebo 0 = až do nuly.</span></div>
     <div class="formbar"><button type="button" class="btn2" data-akce="ucty.minimum" data-id="${u.id}">Zrušit</button><button type="submit">Uložit</button></div>
   </form>`;
+}
+
+/** Zadané stavy účtů (bez starých řádků „pohyb“), nejnovější nahoře. kotva = stav, od kterého se zůstatek účtu teď počítá. */
+export function zadaneStavy(stavy, ucty, dnes, ucetId) {
+  const jmena = new Map((ucty || []).filter((u) => u.id).map((u) => [u.id, u.banka + ' – ' + u.nazev]));
+  const rad = (stavy || []).map((s, i) => ({ s, i })).filter(({ s }) => s.ucet_id && jmena.has(s.ucet_id) && s.datum && s.zustatek !== '' && s.zustatek !== null && s.zustatek !== undefined
+    && TYP_ZDROJ_KOTVY(s) && (!ucetId || s.ucet_id === ucetId));
+  const kotvy = new Map();
+  for (const r of rad) { if (r.s.datum > dnes) continue; const k = kotvy.get(r.s.ucet_id); if (!k || r.s.datum > k.s.datum || (r.s.datum === k.s.datum && r.i > k.i)) kotvy.set(r.s.ucet_id, r); }
+  return rad.sort((a, b) => b.s.datum.localeCompare(a.s.datum) || b.i - a.i)
+    .map((r) => ({ ...r.s, ucet: jmena.get(r.s.ucet_id), kotva: kotvy.get(r.s.ucet_id) === r }));
+}
+
+/** „zapsáno 20. 12. 14:05“ ze sloupce zapsano (YYYY-MM-DD HH:MM:SS). */
+function kdyZapsano(z) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(z || ''));
+  return m ? 'zapsáno ' + Number(m[3]) + '. ' + Number(m[2]) + '. ' + m[1] + ' ' + m[4] + ':' + m[5] : '';
+}
+
+/** Seznam zadaných stavů s křížkem pro smazání (Zápis → Stavy, nebo jen jeden účet v detailu). */
+export function seznamStavu(ctx, ucetId) {
+  const r = zadaneStavy(ctx.data('stavy'), ctx.data('ucty'), ctx.dnes, ucetId);
+  if (!r.length) return html`<p class="muted small">Zatím žádný zadaný stav.</p>`;
+  const max = ucetId ? 15 : 40;
+  return html`<div class="mlist">${r.slice(0, max).map((s) => html`<div class="mrow"><span class="d">${s.datum.slice(0, 4) === String(ctx.dnes).slice(0, 4) ? datumKratce(s.datum) : datum(s.datum)}</span>
+    <span class="n">${ucetId ? 'Zadaný stav' : s.ucet}${s.kotva ? html` <span class="st st-src">počítá se od něj</span>` : ''}
+      <span class="note">${[s.zdroj || 'ručně', kdyZapsano(s.zapsano)].filter(Boolean).join(' · ')}</span></span>
+    <span class="a">${kc(s.zustatek)}</span>
+    ${s.id ? html`<button type="button" class="btnx" data-akce="ucty.smazatStav" data-id="${s.id}" title="Smazat stav" aria-label="Smazat stav ${s.ucet} ${datum(s.datum)}">×</button>` : ''}</div>`)}</div>
+    ${r.length > max ? html`<div class="note">Ukazuje se ${max} nejnovějších z ${r.length}.</div>` : ''}`;
 }
 
 const typNazev = (t) => (TYPY_UCTU.find((x) => x.id === t) || { nazev: t || 'Účet' }).nazev;
@@ -72,9 +102,11 @@ function polozky(ctx) {
     const pod = (typNazev(u.typ) === u.nazev ? (u.typ === 'sporici' ? '' : 'běžný účet') : typNazev(u.typ)) +
       (u.typ === 'sporici' && u.urok_pa ? ' · úrok ' + pct(u.urok_pa / 100, 1) + ' · ke konci měsíce ' + kc(u.odhadKonecMesice) + ' (+' + kc(u.vynosMesicne) + ' úrok)' : '');
     return { id: u.id, banka: u.banka, poradi: 100 + (Number(u.poradi) || 0), nazev: u.nazev, hodnota: u.zustatek || 0, hodnotaText: kc(u.zustatek), pod, detail,
-      formular: bezny && ctx.ui.minimum === u.id ? minimumForm(ctx, u) : '',
+      formular: bezny && ctx.ui.minimum === u.id || ctx.ui.stavy === u.id
+        ? html`${bezny && ctx.ui.minimum === u.id ? minimumForm(ctx, u) : ''}${ctx.ui.stavy === u.id ? html`<div class="stavy-ucet"><h3>Zadané stavy</h3>${seznamStavu(ctx, u.id)}</div>` : ''}` : '',
       tlacitka: [...(bezny && ctx.ui.minimum !== u.id ? [{ text: 'Kolik nechat na účtu', akce: 'ucty.minimum', data: { id: u.id } }] : []),
         { text: 'Upravit účet', akce: 'editor.otevrit', data: { tab: 'ucty', id: u.id } }, { text: 'Zapsat zůstatek', akce: 'prejdi', data: { tab: 'zapis', sub: 'stavy' } },
+        { text: ctx.ui.stavy === u.id ? 'Skrýt zadané stavy' : 'Zadané stavy', akce: 'ucty.stavy', data: { id: u.id } },
         { text: 'Smazat i s daty', akce: 'ucty.smazatVse', data: { id: u.id } }] };
   });
 }
@@ -125,10 +157,22 @@ export default {
   vychozi: true,
   tabulky: ['ucty', 'stavy'],
   polozky, stavy, karty,
+  /** Pod formulářem Zápis → Stavy: seznam zadaných stavů účtů se smazáním. */
+  stavyPod: (ctx) => (ctx.data('ucty').some((u) => u.id) ? [karta('blue', 'Zadané stavy účtů', html`<p class="muted small">Zůstatek každého účtu se počítá od posledního stavu (označený „počítá se od něj“). Když stav nesedí, smaž ho křížkem – počítat se bude od předchozího.</p>${seznamStavu(ctx)}`)] : []),
   pridat: () => [{ text: 'Účet', akce: 'editor.otevrit', data: { tab: 'ucty' } }],
   editory: { ucty: editorUctu },
   jmeni: (ctx) => ctx.uctyPrehled().map((u) => ({ nazev: u.banka + ' – ' + u.nazev, hodnota: u.zustatek || 0, skupina: u.typ === 'sporici' ? 'Spořicí účty' : 'Běžné účty' })),
   akce: {
+    'ucty.stavy': (ctx, el) => { ctx.ui.stavy = ctx.ui.stavy === el.dataset.id ? '' : el.dataset.id; },
+    /** Smaže jeden zadaný stav účtu (po potvrzení); zůstatek se pak počítá od předchozího stavu. */
+    'ucty.smazatStav': async (ctx, el) => {
+      const s = ctx.data('stavy').find((x) => x.id === el.dataset.id);
+      if (!s) return;
+      const u = ctx.data('ucty').find((x) => x.id === s.ucet_id);
+      if (!ctx.potvrd('Smazat stav ' + (u ? u.banka + ' – ' + u.nazev : 'účtu') + ' k ' + datum(s.datum) + ' (' + kc(s.zustatek) + ')?\n\nŘádek se z tabulky odstraní a zůstatek se bude počítat od předchozího stavu.')) return false;
+      await ctx.store.smaz('stavy', s.id);
+      ctx.zprava('Stav smazán. Zůstatky se přepočítaly.');
+    },
     'ucty.minimum': (ctx, el) => { ctx.ui.minimum = ctx.ui.minimum === el.dataset.id ? '' : el.dataset.id; },
     /** Z Přehledu: Účty → běžný účet rozbalený s formulářem „Kolik nechat na účtu“. */
     'ucty.otevritMinimum': (ctx, el) => {
