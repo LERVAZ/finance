@@ -28,6 +28,7 @@ const SCENARE = [
   { jmeno: 'prehled-mobil', url: '/?ukazka#prehled', w: 390, h: 1500 },
   { jmeno: 'ucty-mobil', url: '/?ukazka#ucty', w: 390, h: 1000, kroky: ["document.querySelector('[data-akce=\"ucty.rozbal\"]').click()"] },
   { jmeno: 'utraty-mobil', url: '/?ukazka#utraty', w: 390, h: 2100 },
+  { jmeno: 'trvaly-prijem-seznam', url: '/?ukazka#utraty', w: 390, h: 1000, kroky: ["var k=[...document.querySelectorAll('.st')].find(e=>e.textContent==='trvalý příjem'); if(k) k.scrollIntoView({block:'center'})"] },
   { jmeno: 'zapis-mobil', url: '/?ukazka#zapis', w: 390, h: 1400 },
   { jmeno: 'prevod-ze-sporiciho-mobil', url: '/?ukazka#zapis', w: 390, h: 900, kroky: ["const s=document.getElementById('pT'); s.value='Převod ze spořicího'; s.dispatchEvent(new Event('change',{bubbles:true}))"] },
   { jmeno: 'stavy-seznam-mobil', url: '/?ukazka#zapis', w: 390, h: 1000, kroky: ["document.querySelector('[data-akce=\"app.zapisSub\"][data-hodnota=\"stavy\"]').click()", "var k=document.querySelector('.btnx'); if(k) k.closest('section').scrollIntoView()"] },

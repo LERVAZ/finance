@@ -1,5 +1,8 @@
 # Co je nového
 
+## 1.17.0 – 26. 12. 2026
+- Útraty: trvalý příjem se v den, kdy má přijít, ukáže i v seznamu Další platby a převody (součty se nemění)
+
 ## 1.16.0 – 20. 12. 2026
 - Zápis → Stavy: seznam zadaných stavů účtů (kdy a odkud), označený stav, od kterého se počítá, a smazání stavu křížkem
 - Účty: u účtu tlačítko Zadané stavy se seznamem stavů jen toho účtu

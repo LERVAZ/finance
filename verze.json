@@ -1,8 +1,7 @@
 {
-  "verze": "1.16.0",
-  "datum": "2026-12-20",
+  "verze": "1.17.0",
+  "datum": "2026-12-26",
   "novinky": [
-    "Zápis → Stavy: seznam zadaných stavů účtů (kdy a odkud), označený stav, od kterého se počítá, a smazání stavu křížkem",
-    "Účty: u účtu tlačítko Zadané stavy se seznamem stavů jen toho účtu"
+    "Útraty: trvalý příjem se v den, kdy má přijít, ukáže i v seznamu Další platby a převody (součty se nemění)"
   ]
 }

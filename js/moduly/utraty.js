@@ -95,6 +95,15 @@ export function volbyKategorii(seznam, vybrana) {
   return html`${s.map((k) => html`<option value="${k}" ${k === vybrana ? 'selected' : ''}>${k}</option>`)}${s.length ? html`<option value="${NOVA_KATEGORIE}">+ Nová kategorie…</option>` : ''}`;
 }
 
+/** Pohyby období i s trvalými příjmy, které už přišly (a nejsou zapsané jako pohyb), nejnovější nahoře. Jen pro seznam, do součtů se nepřidává nic. */
+export function pohybySTrvalymi(C) {
+  const trv = (C.trvalePrijmy || []).filter((t) => t.prislo && !t.zapsano).map((t) => ({ ...t, trvaly: true }));
+  return [...C.pohyby, ...trv].sort(novejsiNahore);
+}
+const radekTrvalehoPrijmu = (x) => html`<button type="button" class="mrow rowbtn" data-akce="prejdi" data-tab="zapis" data-sub="trvale" aria-label="Trvalý příjem ${x.nazev}"><span class="d">${datumKratce(x.datum)}</span>
+    <span class="n">${x.nazev} <span class="st st-src">trvalý příjem</span></span>
+    <span class="a pos">+${kc(x.castka)}</span></button>`;
+
 /** Detail dlaždice v Útratách: seznam příjmů / výdajů / trvalých plateb období. */
 function detailDlazdice(ctx, C, druh) {
   const vypl = (p) => jeVyplata(p, ctx.vyplataCastka());
@@ -157,9 +166,10 @@ function zalozka(ctx) {
           <span class="a">−${kc(x.castka)}</span><span class="st ${x.odeslo ? 'st-ok' : 'st-blizi'}">${x.odeslo ? 'odešlo' : 'čeká'}</span></div>`)
         : html`<div class="muted small">Žádné trvalé platby z výplaty.</div>`}</div>`, html`<span class="num">−${kc(C.trvSoucet)}</span>`) });
   }
+  const vsePohyby = pohybySTrvalymi(C);
   dl.push({ id: 'pohyby', nazev: 'Další platby a převody', barva: 'red', poradi: 30,
-    souhrn: { hodnota: '−' + kc(C.vydaje), trida: C.vydaje ? 'neg' : '', pod: C.pohyby.length + (C.pohyby.length === 1 ? ' pohyb' : C.pohyby.length < 5 && C.pohyby.length ? ' pohyby' : ' pohybů') },
-    html: karta('red', 'Další platby a převody', html`<div class="mlist">${C.pohyby.length ? C.pohyby.map((x) => radekPohybu(x)) : html`<div class="muted small" style="padding:10px 0">Zatím nic.</div>`}</div>`) });
+    souhrn: { hodnota: '−' + kc(C.vydaje), trida: C.vydaje ? 'neg' : '', pod: vsePohyby.length + (vsePohyby.length === 1 ? ' pohyb' : vsePohyby.length < 5 && vsePohyby.length ? ' pohyby' : ' pohybů') },
+    html: karta('red', 'Další platby a převody', html`<div class="mlist">${vsePohyby.length ? vsePohyby.map((x) => (x.trvaly ? radekTrvalehoPrijmu(x) : radekPohybu(x))) : html`<div class="muted small" style="padding:10px 0">Zatím nic.</div>`}</div>`) });
   if (C.kategorie.length) {
     dl.push({ id: 'kategorie', nazev: 'Kam šly peníze', barva: 'purple', poradi: 40,
       souhrn: { hodnota: kc(C.kategorie[0].castka), pod: 'nejvíc: ' + C.kategorie[0].nazev },
